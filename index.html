@@ -1,0 +1,3428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Pelican Angler — M1 Prototype (Welcome Cove)</title>
+
+  <!-- Tailwind CSS for crisp, responsive cozy UI pills & drawers -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 loaded from CDN (classic script for broad browser/iFrame reliability) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* Typography & cozy sunlit coastal theme */
+    :root {
+      --sand-cream: #faf6eb;
+      --ocean-deep: #15516d;
+      --teal-bright: #1ca6b8;
+      --beak-orange: #f28c28;
+      --beak-coral: #e56a1e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #96d7f2;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1c3140;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Cozy parchment-glass UI surfaces */
+    .cozy-pill {
+      background: rgba(252, 249, 240, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 24px rgba(17, 74, 102, 0.14);
+    }
+
+    .cozy-btn {
+      background: rgba(252, 249, 240, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 14px rgba(17, 74, 102, 0.13);
+      transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .cozy-btn:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(17, 74, 102, 0.18);
+    }
+
+    .cozy-btn:active {
+      transform: translateY(1px);
+    }
+
+    .cta-orange {
+      background: linear-gradient(135deg, #f59c36 0%, #e56a1e 100%);
+      box-shadow: 0 8px 22px rgba(229, 106, 30, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cta-orange:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(229, 106, 30, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .cta-orange:active {
+      transform: translateY(1px);
+    }
+
+    /* Keycap micro badge */
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      min-width: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #1c3a4c;
+      background: #f4efe3;
+      border: 1px solid #d7cbb2;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+    }
+
+    /* Gentle transition for glide bar and toast */
+    .fade-ui {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    /* Custom subtle range slider */
+    input[type="range"].cozy-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #d9e6e9;
+      outline: none;
+    }
+
+    input[type="range"].cozy-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59c36, #e56a1e);
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+    }
+
+    /* Smooth drawer scroll on small screens */
+    .drawer-scroll {
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(28, 166, 184, 0.35) transparent;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-viewport 3D Canvas Container -->
+  <div id="canvas-container">
+    <canvas id="game-canvas" aria-label="The Pelican Angler Welcome Cove 3D Scene"></canvas>
+  </div>
+
+  <!-- Minimal Top-Left Identity & Surface Location Pill -->
+  <header class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col gap-2 pointer-events-none">
+    <div class="cozy-pill rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+      <!-- Tiny inline SVG pelican bill icon -->
+      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <circle cx="10" cy="11" r="6" fill="#FAF8F2" stroke="#D5D0C4" stroke-width="1.5"/>
+        <path d="M13 10.5L26 13.5C26 13.5 23 18.5 14.5 17.5C12 17.2 12 13 13 10.5Z" fill="#F7B15C"/>
+        <path d="M13 9.5L26.5 12.2C26.7 13.2 25.5 13.7 23.5 13.5L13 12Z" fill="#F28C28"/>
+        <circle cx="11.5" cy="9.5" r="1.4" fill="#18222C"/>
+        <circle cx="12" cy="9.1" r="0.45" fill="#FFFFFF"/>
+      </svg>
+      <div class="leading-tight">
+        <div class="text-sm sm:text-[15px] font-extrabold tracking-tight text-slate-800">The Pelican Angler</div>
+        <div class="text-[10px] sm:text-[11px] font-semibold text-teal-700">M1 Prototype · Welcome Cove</div>
+      </div>
+    </div>
+
+    <!-- Subtle contextual surface chip -->
+    <div id="surface-chip" class="cozy-pill self-start rounded-full px-3 py-1 text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+      <span id="surface-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+      <span id="surface-label">Warm Sand</span>
+    </div>
+  </header>
+
+  <!-- Minimal Top-Right Controls Cluster -->
+  <div class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 flex items-center gap-1.5 sm:gap-2">
+    <div id="fps-chip" class="cozy-pill hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold text-slate-700">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+      <span id="fps-value">60</span>
+      <span class="text-slate-400 font-semibold">FPS</span>
+    </div>
+
+    <button id="btn-mute" type="button" class="cozy-btn rounded-full p-2 sm:px-3 sm:py-2 flex items-center gap-1.5 text-xs font-bold text-slate-700" title="Toggle Audio (M)">
+      <span id="mute-icon" aria-hidden="true">🔊</span>
+      <span class="hidden md:inline">Sound</span>
+    </button>
+
+    <button id="btn-diag" type="button" class="cozy-btn rounded-full p-2 sm:px-3 sm:py-2 flex items-center gap-1.5 text-xs font-bold text-slate-700" title="Diagnostics & Benchmark (F3)">
+      <span aria-hidden="true">📊</span>
+      <span class="hidden md:inline">Stats</span>
+    </button>
+
+    <button id="btn-guide" type="button" class="cozy-btn rounded-full px-3 py-2 flex items-center gap-1.5 text-xs font-bold text-slate-700" title="Controls & Test Guide (H)">
+      <span aria-hidden="true">🧭</span>
+      <span>Guide</span>
+    </button>
+  </div>
+
+  <!-- Centered Airborne Glide Gauge (Only visible while jumping / fluttering / gliding) -->
+  <div id="glide-hud" class="fixed bottom-16 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-none fade-ui opacity-0 translate-y-2">
+    <div class="cozy-pill rounded-2xl px-4 py-2 min-w-[210px] flex flex-col gap-1">
+      <div class="flex items-center justify-between text-[11px] font-bold text-slate-700">
+        <span id="glide-state-label">Flutter Glide</span>
+        <span id="glide-time-label" class="tabular-nums text-teal-700">3.8s</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-200/80 overflow-hidden">
+        <div id="glide-bar-fill" class="h-full rounded-full transition-none" style="width:100%; background: linear-gradient(90deg, #1ca6b8, #f28c28);"></div>
+      </div>
+      <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+        <span>Hold Space to glide</span>
+        <span id="glide-height-label" class="tabular-nums">+0.0m / 6.0m</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Soft Toast Message (e.g., Updraft Cushion Return or Copy Confirm) -->
+  <div id="toast-pill" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none fade-ui opacity-0 -translate-y-2">
+    <div class="cozy-pill rounded-full px-4 py-2 text-xs font-bold text-teal-800 flex items-center gap-2">
+      <span id="toast-icon">🌬️</span>
+      <span id="toast-text">Soft sea breeze guided you back to shore!</span>
+    </div>
+  </div>
+
+  <!-- Subtle Bottom Hint Bar (Desktop) -->
+  <div id="hint-bar" class="hidden md:flex fixed bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none fade-ui">
+    <div class="cozy-pill rounded-full px-4 py-1.5 text-[11px] font-semibold text-slate-700 flex items-center gap-3">
+      <span><span class="kbd">WASD</span> Waddle</span>
+      <span><span class="kbd">Space</span> Jump · Hold Mid-Air to Glide</span>
+      <span><span class="kbd">Drag</span> Orbit</span>
+      <span><span class="kbd">Scroll</span> Zoom</span>
+      <span><span class="kbd">H</span> Guide</span>
+    </div>
+  </div>
+
+  <!-- Collapsible Controls, Settings & M1 Test Guide Drawer -->
+  <aside id="guide-drawer" class="fixed top-16 right-3 sm:right-4 z-30 w-[min(340px,calc(100vw-24px))] cozy-pill rounded-3xl p-4 drawer-scroll hidden">
+    <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-200/80">
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-800">Controls & Test Guide</h2>
+        <p class="text-[11px] font-medium text-teal-700">Milestone 1 — Character & Cove Prototype</p>
+      </div>
+      <button id="btn-guide-close" type="button" class="rounded-full w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">×</button>
+    </div>
+
+    <div class="space-y-3 text-xs text-slate-700">
+      <section class="bg-white/60 rounded-2xl p-3 space-y-1.5">
+        <div class="font-extrabold text-slate-800 mb-1">Desktop Controls</div>
+        <div class="flex justify-between gap-2"><span>Walk / Waddle</span><span><span class="kbd">WASD</span> / <span class="kbd">Arrows</span></span></div>
+        <div class="flex justify-between gap-2"><span>Jump</span><span>Tap <span class="kbd">Space</span></span></div>
+        <div class="flex justify-between gap-2"><span>Bounded Glide / Flutter</span><span>Hold <span class="kbd">Space</span> mid-air</span></div>
+        <div class="flex justify-between gap-2"><span>Orbit Camera</span><span>Right-Drag (or Left-Drag)</span></div>
+        <div class="flex justify-between gap-2"><span>Pointer-Lock Freelook</span><span><span class="kbd">L</span> toggle</span></div>
+        <div class="flex justify-between gap-2"><span>Zoom Camera</span><span>Scroll Wheel</span></div>
+        <div class="flex justify-between gap-2"><span>Audio Mute / Stats</span><span><span class="kbd">M</span> / <span class="kbd">F3</span></span></div>
+      </section>
+
+      <section class="bg-white/60 rounded-2xl p-3 space-y-2.5">
+        <div class="font-extrabold text-slate-800">Audio & Graphics</div>
+        <label class="flex items-center justify-between gap-3">
+          <span class="font-semibold">Volume</span>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.65" class="cozy-slider w-36" />
+        </label>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold">Quality</span>
+          <div class="flex gap-1 bg-slate-100/90 p-0.5 rounded-xl">
+            <button data-quality="low" class="quality-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">Low</button>
+            <button data-quality="med" class="quality-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">Med</button>
+            <button data-quality="high" class="quality-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">High</button>
+          </div>
+        </div>
+        <button id="btn-respawn" type="button" class="w-full cozy-btn rounded-xl py-1.5 font-bold text-teal-800 text-[11px]">
+          ↺ Reset Pelican to Cove Beach
+        </button>
+      </section>
+
+      <section class="bg-amber-50/75 border border-amber-200/70 rounded-2xl p-3 space-y-1">
+        <div class="font-extrabold text-amber-900">Quick M1 Test Checklist</div>
+        <ul class="list-disc pl-4 space-y-1 text-[11px] text-amber-950/90 leading-snug">
+          <li>Walk up the wooden ramp onto the 22 m pier & check smooth foot contact.</li>
+          <li>Wade into shallow surf to test slowed walk speed & splash ripples.</li>
+          <li>Tap <strong>Space</strong>, then hold mid-air to spread black wingtips & glide to the side tide-rocks.</li>
+          <li>Verify glide caps at <strong>3.8 s</strong> airtime & <strong>+6.0 m</strong> height.</li>
+          <li>Glide past deep water buoys to test the soft updraft-cushion shore return.</li>
+        </ul>
+      </section>
+
+      <p class="text-[10px] text-slate-500 leading-snug px-1">
+        <strong>M1 Scope:</strong> Fishing, fish AI, the full island, Field Guide, and save systems are intentionally deferred to Milestones 2–5.
+      </p>
+    </div>
+  </aside>
+
+  <!-- Diagnostics / Performance Benchmark Panel (F3) -->
+  <div id="diag-panel" class="fixed bottom-4 left-3 sm:left-4 z-30 w-[260px] cozy-pill rounded-2xl p-3 text-[11px] text-slate-700 font-mono hidden">
+    <div class="flex items-center justify-between mb-1.5 font-sans">
+      <span class="font-extrabold text-slate-800">M1 Benchmark Stats</span>
+      <button id="btn-copy-bench" type="button" class="px-2 py-0.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold">Copy Log</button>
+    </div>
+    <div id="diag-content" class="space-y-0.5 leading-relaxed tabular-nums"></div>
+  </div>
+
+  <!-- Mobile / Touch Virtual Controls (Auto-shown on touch devices) -->
+  <div id="touch-controls" class="fixed inset-x-0 bottom-4 z-20 px-5 flex items-end justify-between pointer-events-none hidden">
+    <div id="touch-stick-base" class="pointer-events-auto relative w-28 h-28 rounded-full bg-white/30 backdrop-blur-md border-2 border-white/60 shadow-lg flex items-center justify-center">
+      <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-white/85 shadow-md border border-slate-200"></div>
+    </div>
+    <button id="touch-jump-btn" type="button" class="pointer-events-auto w-24 h-24 rounded-full cta-orange text-white font-extrabold text-sm tracking-wide flex flex-col items-center justify-center leading-tight active:scale-95">
+      <span class="text-lg">🪶</span>
+      <span>Jump /<br/>Glide</span>
+    </button>
+  </div>
+
+  <!-- Cozy Welcome Splash Overlay (Click unlocks Web Audio cleanly) -->
+  <div id="start-overlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-sky-900/15 backdrop-blur-[2px] fade-ui">
+    <div class="cozy-pill rounded-[28px] max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border-2 border-white">
+      <div class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200/80 px-3 py-1 text-[11px] font-bold text-teal-800 mb-3">
+        <span>Sunbeak Cay</span>
+        <span>·</span>
+        <span>Milestone 1 Prototype</span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-800 mb-1.5">
+        The Pelican Angler
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5">
+        Stretch your wings along sunny <strong>Welcome Cove</strong>. Waddle down the warm beach, stroll the weathered timber pier, and flutter-glide across shallow tide-rocks.
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 mb-5 text-[11px] text-slate-700 bg-white/65 rounded-2xl p-3">
+        <div class="flex flex-col items-center gap-1">
+          <span class="kbd">WASD</span>
+          <span class="font-semibold text-[10px]">Waddle</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="kbd">Space</span>
+          <span class="font-semibold text-[10px]">Jump / Glide</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="kbd">Drag</span>
+          <span class="font-semibold text-[10px]">Orbit / Zoom</span>
+        </div>
+      </div>
+
+      <button id="btn-start" type="button" class="w-full cta-orange text-white font-extrabold text-sm sm:text-base rounded-2xl py-3.5 px-6 cursor-pointer">
+        Step Onto Welcome Cove
+      </button>
+
+      <p class="text-[10px] text-slate-500 mt-3 leading-snug">
+        Runs locally in your browser · Procedural 3D character, water &amp; Web Audio · Zero fishing mechanics yet (M2 next).
+      </p>
+    </div>
+  </div>
+
+  <!-- Graceful WebGL Error Fallback Card -->
+  <div id="error-overlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+      <div class="text-3xl mb-2">⚠️</div>
+      <h2 class="text-lg font-extrabold text-slate-800 mb-2">WebGL Unavailable</h2>
+      <p id="error-message" class="text-xs text-slate-600 leading-relaxed mb-4">
+        Could not initialize the 3D scene. Please ensure WebGL is enabled in your browser and the Three.js CDN loaded correctly.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       THE PELICAN ANGLER — MILESTONE 1 PROTOTYPE (WELCOME COVE)
+       Clean modular single-file architecture mirroring Plan Section 11:
+         1. EventBus              — decoupled pub/sub events
+         2. GameConfig            — locked M1 constants & Section 5.7 parameters
+         3. GameState             — contextual state (EXPLORE in M1; M2 hooks noted)
+         4. WorldMath             — deterministic cove terrain, pier deck & bounds
+         5. ProceduralTextures    — zero-asset canvas textures
+         6. ParticleFX            — pooled dust, water ripple & breeze motes
+         7. AudioEngine           — real-time procedural Web Audio surf & foley
+         8. IslandEnvironment     — Welcome Cove, 22m pier, palms, ocean & sky
+         9. PelicanCharacter      — hierarchical American White Pelican rig
+        10. CharacterController   — camera-relative waddle & bounded short-glide
+        11. CameraSystem          — damped third-person orbit/zoom follow camera
+        12. InputController       — keyboard, mouse, pointer-lock & touch input
+        13. PrototypeUI           — minimal HUD, glide meter, guide & diagnostics
+        14. GameApp               — fixed-timestep loop (dt=1/60s) & bootstrap
+       ========================================================================= */
+
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. EVENT BUS (Decoupled module messaging; ready for M2 fishing events)
+         ----------------------------------------------------------------------- */
+      class EventBus {
+        constructor() {
+          this.listeners = new Map();
+        }
+        on(event, fn) {
+          if (!this.listeners.has(event)) this.listeners.set(event, []);
+          this.listeners.get(event).push(fn);
+        }
+        emit(event, payload) {
+          const list = this.listeners.get(event);
+          if (!list) return;
+          for (let i = 0; i < list.length; i++) {
+            try { list[i](payload); } catch (err) { console.error('[EventBus]', event, err); }
+          }
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         2. GAME CONFIG (Locked Design Plan Rev 1.1 values & M1 bounds)
+         ----------------------------------------------------------------------- */
+      const GameConfig = Object.freeze({
+        // Physics & Loop
+        FIXED_DT: 1 / 60,
+        MAX_FRAME_DT: 0.05,
+        GRAVITY: 14.5,              // Gameplay-tuned snappy jump arc (real g=9.81 reserved for M2 casting)
+
+        // Pelican Movement (Section 5.7 & 9)
+        WALK_SPEED: 4.2,            // m/s
+        WADE_SPEED: 2.8,            // m/s in calf-deep surf
+        TURN_SPEED: 11.0,           // rad/s
+        JUMP_IMPULSE: 5.2,          // m/s
+        GLIDE_SPEED: 6.0,           // m/s horizontal while fluttering/gliding
+        GLIDE_SINK_RATE: -1.4,      // m/s soft glide sink rate
+        FLUTTER_CLIMB_SPEED: 2.15,  // m/s gentle early flutter lift
+        MAX_AIRTIME: 3.8,           // s hard cap per takeoff
+        MAX_HEIGHT_ABOVE_LAUNCH: 6.0, // m hard ceiling above launch point
+        LAND_SETTLE_TIME: 0.25,     // s soft touchdown bounce settle
+        COYOTE_TIME: 0.12,          // s forgiving jump edge timing
+
+        // Water & Bounds
+        WATER_Y: 0.0,
+        WADE_MIN_DEPTH: 0.06,       // m depth where splash foley begins
+        WADE_SLOW_DEPTH: 0.12,      // m depth where speed eases to 2.8 m/s
+        DEEP_WATER_DEPTH: 0.85,     // m soft nudge & updraft-cushion trigger depth
+        COVE_BOUND_X: 29.0,         // soft horizontal half-width
+        COVE_BOUND_Z_MIN: -20.5,    // soft inland backing near grassy slope
+        COVE_BOUND_Z_MAX: 29.0,     // soft seaward harbor buoy arc
+
+        // Pier Layout (22m wooden pier matching Zone 1 spec)
+        PIER_HALF_W: 1.75,
+        PIER_START_Z: -4.2,
+        PIER_END_Z: 17.8,           // 22.0m length!
+        PIER_DECK_Y: 1.45,
+        PIER_RAMP_START_Z: -8.6,
+        PIER_T_START_Z: 13.8,
+        PIER_T_HALF_W: 3.7,
+
+        // Camera
+        CAM_DIST_WALK: 6.0,
+        CAM_DIST_GLIDE: 8.1,
+        CAM_DIST_MIN: 4.0,
+        CAM_DIST_MAX: 10.5,
+        CAM_PITCH_DEFAULT: 0.34,
+        CAM_PITCH_GLIDE_BOOST: 0.08,
+        CAM_PITCH_MIN: 0.08,
+        CAM_PITCH_MAX: 1.05,
+
+        // Palette (Locked Bright Late-Morning Daylight — Section 10)
+        COLORS: {
+          skyZenith: 0x4faee8,
+          skyMid: 0x89d3f0,
+          skyHorizon: 0xeaf5ee,
+          sunColor: 0xfff3d8,
+          hemiSky: 0x9cd8ff,
+          hemiGround: 0xf2dec0,
+          rimColor: 0xcff0ff,
+          sandCream: 0xf4dfb3,
+          sandWet: 0xdfc496,
+          grassLight: 0x58ad64,
+          grassMid: 0x3b8f55,
+          woodCedar: 0x9c7454,
+          limestone: 0xcec5b4,
+          pelicanWhite: 0xfaf8f2,
+          pelicanShade: 0xdfdcd2,
+          pelicanBlack: 0x333944,
+          beakOrange: 0xf28c28,
+          beakTip: 0xe56a1e,
+          beakPouch: 0xf7b15c,
+          feetCoral: 0xea6d28
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         3. GAME STATE (Mutually exclusive contextual state; EXPLORE only in M1)
+         ----------------------------------------------------------------------- */
+      class GameState {
+        constructor(bus) {
+          this.bus = bus;
+          this.mode = 'EXPLORE'; // M2+ will add AIM_CAST, RETRIEVE_WAIT, FIGHT, CATCH_INSPECT, UI_OVERLAY
+          this.started = false;
+          this.overlayOpen = false;
+          this.quality = 'med';
+        }
+        setStarted(flag) {
+          this.started = flag;
+          this.bus.emit('game:started', flag);
+        }
+        setQuality(preset) {
+          this.quality = preset;
+          this.bus.emit('graphics:quality', preset);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         4. WORLD MATH (Single deterministic heightfield, pier deck & glide rocks)
+         ----------------------------------------------------------------------- */
+      class WorldMath {
+        constructor() {
+          // Two cozy emergent flat-top coastal tide rocks for optional short-glide hopping!
+          this.glideRocks = [
+            { x: 11.8, z: 6.2, rx: 2.3, rz: 1.9, topY: 1.15, name: 'East Tide Rock' },
+            { x: -11.4, z: 7.4, rx: 2.5, rz: 2.0, topY: 1.32, name: 'West Tide Rock' },
+            { x: 16.5, z: 10.6, rx: 1.6, rz: 1.5, topY: 0.92, name: 'Outer Stepping Rock' }
+          ];
+
+          // Pier pilings collision circles (prevents clipping straight through under-pier posts)
+          this.obstacles = [];
+          for (let z = -2.2; z <= 13.0; z += 3.8) {
+            this.obstacles.push({ x: -1.55, z, r: 0.28, topY: GameConfig.PIER_DECK_Y - 0.1 });
+            this.obstacles.push({ x: 1.55, z, r: 0.28, topY: GameConfig.PIER_DECK_Y - 0.1 });
+          }
+          for (let x = -3.3; x <= 3.3; x += 2.2) {
+            this.obstacles.push({ x, z: 14.2, r: 0.28, topY: GameConfig.PIER_DECK_Y - 0.1 });
+            this.obstacles.push({ x, z: 17.5, r: 0.28, topY: GameConfig.PIER_DECK_Y - 0.1 });
+          }
+          // Larger flanking cove boulders
+          this.obstacles.push({ x: -21.5, z: -1.5, r: 2.4, topY: 2.8 });
+          this.obstacles.push({ x: -24.0, z: 4.5, r: 2.8, topY: 2.5 });
+          this.obstacles.push({ x: 22.0, z: -0.5, r: 2.6, topY: 2.7 });
+          this.obstacles.push({ x: 24.5, z: 5.5, r: 2.4, topY: 2.2 });
+        }
+
+        /** Smooth crescent shoreline Z position as a function of X (Welcome Cove bowl) */
+        getShoreZ(x) {
+          return -1.8 + 0.0115 * x * x + Math.sin(x * 0.13) * 1.15 + Math.cos(x * 0.07) * 0.45;
+        }
+
+        /** Pure terrain / seabed heightfield h(x, z) excluding wooden pier deck */
+        getTerrainHeight(x, z) {
+          const shoreZ = this.getShoreZ(x);
+          const d = z - shoreZ; // >0 seaward, <=0 inland
+
+          // Gentle natural coastal dune ripples
+          const ripple =
+            Math.sin(x * 0.19 + z * 0.15) * 0.16 +
+            Math.cos(x * 0.08 - z * 0.22) * 0.14;
+
+          let h = 0;
+          if (d >= 0) {
+            // Seaward shelf: cozy shallow wading zone, dipping smoothly to ~4.5m under pier tip & deeper offshore
+            const shelf = d < 4.5 ? -d * 0.13 : -(0.585 + (d - 4.5) * 0.235);
+            const basinClamp = Math.max(-10.5, shelf);
+            h = basinClamp + ripple * Math.min(1, d * 0.15) * 0.55;
+            // Subtle raised sandbar lip beneath the far cove flank
+            const bar = Math.exp(-((x - 10) * (x - 10) + (z - 3.0) * (z - 3.0)) / 36) * 0.28;
+            h += bar;
+          } else {
+            // Inland beach -> grassy terrace -> Sunbeak Hill backdrop slope
+            const inland = -d;
+            // Beach rises gently up to ~1.55m across ~10m
+            const beachSlope = Math.min(inland, 11.0) * 0.115;
+            // Behind beach, cozy grassy hill rises naturally toward the interior (backdrop for M3 cottage!)
+            const hillStart = Math.max(0, inland - 10.5);
+            const hillRise = Math.pow(hillStart, 1.38) * 0.28;
+            h = beachSlope + hillRise + ripple * Math.min(1.0, inland * 0.2);
+
+            // Soft cove flanking arms (East & West headlands frame the starter zone)
+            const edgeFactor = Math.max(0, Math.abs(x) - 21.0);
+            h += Math.pow(edgeFactor, 1.45) * 0.22;
+          }
+
+          // Smooth cove framing ridge right behind the beach at extreme X/Z
+          const westEastRidge = Math.max(0, Math.abs(x) - 28.5);
+          h += westEastRidge * westEastRidge * 0.08;
+
+          return h;
+        }
+
+        /** Pier ramp height blending cleanly from beach sand at z=-8.6 up to PIER_DECK_Y */
+        getPierDeckHeight(x, z) {
+          const cfg = GameConfig;
+          // Main pier ramp
+          if (Math.abs(x) <= cfg.PIER_HALF_W && z >= cfg.PIER_RAMP_START_Z && z < cfg.PIER_START_Z) {
+            const t = (z - cfg.PIER_RAMP_START_Z) / (cfg.PIER_START_Z - cfg.PIER_RAMP_START_Z);
+            const startY = this.getTerrainHeight(0, cfg.PIER_RAMP_START_Z) - 0.04;
+            return startY + (cfg.PIER_DECK_Y - startY) * t;
+          }
+          // Main pier walkway
+          if (Math.abs(x) <= cfg.PIER_HALF_W && z >= cfg.PIER_START_Z && z <= cfg.PIER_END_Z) {
+            return cfg.PIER_DECK_Y;
+          }
+          // Wider seaward T-platform lookout deck
+          if (Math.abs(x) <= cfg.PIER_T_HALF_W && z >= cfg.PIER_T_START_Z && z <= cfg.PIER_END_Z) {
+            return cfg.PIER_DECK_Y;
+          }
+          return null;
+        }
+
+        /** Animated ocean surface wave height (matches vertex shader roughly for bobbing buoys) */
+        getWaterHeight(x, z, time) {
+          return (
+            Math.sin(x * 0.22 + time * 1.15) * 0.065 +
+            Math.cos(z * 0.26 + time * 0.92) * 0.055 +
+            Math.sin((x + z) * 0.14 - time * 0.72) * 0.035
+          );
+        }
+
+        /** Check if (x, z) sits atop one of the flat-top tide rocks */
+        getGlideRockHeight(x, z) {
+          for (let i = 0; i < this.glideRocks.length; i++) {
+            const r = this.glideRocks[i];
+            const nx = (x - r.x) / r.rx;
+            const nz = (z - r.z) / r.rz;
+            if (nx * nx + nz * nz <= 1.0) {
+              return { y: r.topY, name: r.name };
+            }
+          }
+          return null;
+        }
+
+        /**
+         * Returns the highest walkable surface height and label below/near currentY
+         * so the pelican can wade UNDER the pier yet land smoothly ON TOP of it.
+         */
+        getSurfaceInfo(x, z, currentY = 0) {
+          const terrainY = this.getTerrainHeight(x, z);
+          let bestY = terrainY;
+          let type = 'sand';
+          let label = 'Warm Sand';
+
+          const depth = GameConfig.WATER_Y - terrainY;
+          if (depth > 0.04) {
+            type = depth >= GameConfig.DEEP_WATER_DEPTH ? 'deep_water' : 'water';
+            label = depth >= GameConfig.DEEP_WATER_DEPTH ? 'Deep Cove Water' : 'Shallow Surf';
+          } else {
+            const inland = this.getShoreZ(x) - z;
+            if (inland > 9.5 || terrainY > 1.75) {
+              type = 'grass';
+              label = 'Grassy Slope';
+            }
+          }
+
+          // Check Tide Rocks (only landable if above rock shoulder)
+          const rock = this.getGlideRockHeight(x, z);
+          if (rock && currentY >= rock.y - 0.65 && rock.y > bestY) {
+            bestY = rock.y;
+            type = 'rock';
+            label = rock.name;
+          }
+
+          // Check Wooden Pier & Ramp (only landable from ramp or above deck height)
+          const pierY = this.getPierDeckHeight(x, z);
+          if (pierY !== null && currentY >= pierY - 0.72 && pierY >= bestY) {
+            bestY = pierY;
+            type = 'pier';
+            label = z >= GameConfig.PIER_T_START_Z ? 'Pier Lookout Deck' : 'Welcome Pier';
+          }
+
+          return {
+            y: bestY,
+            terrainY,
+            waterDepth: Math.max(0, GameConfig.WATER_Y - terrainY),
+            type,
+            label
+          };
+        }
+
+        /** Compute nearest cozy safe shoreline or pier point for soft deep-water updraft return */
+        getNearestSafeSpot(x, z) {
+          // If near pier end, gently skim right onto the pier lookout deck!
+          if (Math.abs(x) < 6.5 && z > 8.5 && z < 28.0) {
+            return { x: Math.max(-2.6, Math.min(2.6, x)), z: Math.min(16.0, Math.max(14.6, z)), y: GameConfig.PIER_DECK_Y };
+          }
+          // Otherwise skim back onto the warm sandy crescent shoreline
+          const clampedX = Math.max(-22.0, Math.min(22.0, x));
+          const safeZ = this.getShoreZ(clampedX) - 2.2;
+          return { x: clampedX, z: safeZ, y: this.getTerrainHeight(clampedX, safeZ) };
+        }
+
+        /** Softly push pelican inside the Welcome Cove starter area & out of pilings/boulders */
+        applyHorizontalBounds(pos, radius = 0.42) {
+          // 1. Soft obstacle cylinder resolution
+          for (let i = 0; i < this.obstacles.length; i++) {
+            const obs = this.obstacles[i];
+            if (pos.y > obs.topY + 0.15) continue;
+            const dx = pos.x - obs.x;
+            const dz = pos.z - obs.z;
+            const distSq = dx * dx + dz * dz;
+            const minDist = obs.r + radius;
+            if (distSq < minDist * minDist && distSq > 1e-6) {
+              const dist = Math.sqrt(distSq);
+              const push = minDist - dist;
+              pos.x += (dx / dist) * push;
+              pos.z += (dz / dist) * push;
+            }
+          }
+
+          // 2. Soft crescent harbor boundary (keeps player inside Welcome Cove without invisible sky walls)
+          const cfg = GameConfig;
+          if (pos.x < -cfg.COVE_BOUND_X) pos.x = -cfg.COVE_BOUND_X;
+          if (pos.x > cfg.COVE_BOUND_X) pos.x = cfg.COVE_BOUND_X;
+          if (pos.z < cfg.COVE_BOUND_Z_MIN) pos.z = cfg.COVE_BOUND_Z_MIN;
+
+          // Curved seaward buoy perimeter
+          const distFromOrigin = Math.hypot(pos.x, pos.z - 2.0);
+          const maxBuoyRadius = 27.5;
+          if (distFromOrigin > maxBuoyRadius && pos.z > 2.0) {
+            const s = maxBuoyRadius / distFromOrigin;
+            pos.x *= s;
+            pos.z = 2.0 + (pos.z - 2.0) * s;
+          }
+          if (pos.z > cfg.COVE_BOUND_Z_MAX) pos.z = cfg.COVE_BOUND_Z_MAX;
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         5. PROCEDURAL TEXTURES (Lightweight CanvasTextures — zero external URLs)
+         ----------------------------------------------------------------------- */
+      class ProceduralTextures {
+        static createWoodPlankTexture() {
+          const canvas = document.createElement('canvas');
+          canvas.width = 256;
+          canvas.height = 256;
+          const ctx = canvas.getContext('2d');
+
+          // Warm cedar plank background
+          ctx.fillStyle = '#9f7655';
+          ctx.fillRect(0, 0, 256, 256);
+
+          const plankCount = 6;
+          const ph = 256 / plankCount;
+          for (let i = 0; i < plankCount; i++) {
+            const y0 = i * ph;
+            const shade = (i % 2 === 0 ? 10 : -8) + ((i * 17) % 9 - 4);
+            ctx.fillStyle = `rgb(${159 + shade}, ${118 + Math.round(shade * 0.7)}, ${84 + Math.round(shade * 0.5)})`;
+            ctx.fillRect(0, y0 + 2, 256, ph - 3);
+
+            // Soft wood grain streaks
+            ctx.strokeStyle = 'rgba(72, 46, 27, 0.16)';
+            ctx.lineWidth = 1.5;
+            for (let g = 0; g < 6; g++) {
+              ctx.beginPath();
+              const gy = y0 + 5 + g * (ph - 9) / 5;
+              ctx.moveTo(0, gy);
+              ctx.bezierCurveTo(85, gy + ((i + g) % 3 - 1) * 3, 170, gy - ((g) % 2) * 3, 256, gy);
+              ctx.stroke();
+            }
+
+            // Plank seam shadow
+            ctx.fillStyle = 'rgba(54, 34, 19, 0.55)';
+            ctx.fillRect(0, y0, 256, 2.5);
+
+            // Subtle brass nail dots
+            ctx.fillStyle = '#5a4332';
+            ctx.beginPath(); ctx.arc(14, y0 + ph * 0.3, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(14, y0 + ph * 0.7, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(242, y0 + ph * 0.3, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(242, y0 + ph * 0.7, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        static createSandGrainTexture() {
+          const canvas = document.createElement('canvas');
+          canvas.width = 256;
+          canvas.height = 256;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, 256, 256);
+
+          // Soft dappled painterly grain (multiplies gently against terrain vertex colors)
+          for (let i = 0; i < 2400; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const r = 0.7 + Math.random() * 1.9;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(205, 190, 165, 0.14)' : 'rgba(255, 252, 240, 0.16)';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(16, 16);
+          return tex;
+        }
+
+        static createSignTexture(title, subtitle) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 192;
+          const ctx = canvas.getContext('2d');
+
+          // Weathered pale cream driftwood board
+          ctx.fillStyle = '#f5ecd6';
+          ctx.fillRect(0, 0, 512, 192);
+          ctx.strokeStyle = '#9c7454';
+          ctx.lineWidth = 14;
+          ctx.strokeRect(7, 7, 498, 178);
+
+          // Teal wave stripe
+          ctx.fillStyle = '#1ca6b8';
+          ctx.fillRect(28, 128, 456, 10);
+
+          // Hand-painted lettering
+          ctx.fillStyle = '#1c4154';
+          ctx.font = 'bold 46px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(title, 256, 86);
+
+          ctx.fillStyle = '#d96924';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.fillText(subtitle, 256, 162);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        static createSoftShadowTexture() {
+          const canvas = document.createElement('canvas');
+          canvas.width = 128;
+          canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          const grad = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+          grad.addColorStop(0, 'rgba(15, 42, 58, 0.45)');
+          grad.addColorStop(0.6, 'rgba(15, 42, 58, 0.22)');
+          grad.addColorStop(1, 'rgba(15, 42, 58, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 128, 128);
+          return new THREE.CanvasTexture(canvas);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         6. PARTICLE FX (Lightweight pooled puffs, surf ripples & feather motes)
+         ----------------------------------------------------------------------- */
+      class ParticleFX {
+        constructor(scene) {
+          this.scene = scene;
+          this.puffs = [];
+          this.ripples = [];
+
+          // Puff pool (sand dust, hop feathers, breeze swirls)
+          const puffGeo = new THREE.SphereGeometry(0.14, 7, 6);
+          for (let i = 0; i < 42; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+              color: 0xf8ebd0,
+              transparent: true,
+              opacity: 0,
+              depthWrite: false
+            });
+            const m = new THREE.Mesh(puffGeo, mat);
+            m.visible = false;
+            scene.add(m);
+            this.puffs.push({ mesh: m, active: false, life: 0, maxLife: 0.5, vx: 0, vy: 0, vz: 0, grow: 1.5 });
+          }
+
+          // Water ripple ring pool
+          const ringGeo = new THREE.RingGeometry(0.22, 0.34, 20);
+          ringGeo.rotateX(-Math.PI / 2);
+          for (let i = 0; i < 18; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+              color: 0xffffff,
+              transparent: true,
+              opacity: 0,
+              depthWrite: false,
+              side: THREE.DoubleSide
+            });
+            const m = new THREE.Mesh(ringGeo, mat);
+            m.visible = false;
+            scene.add(m);
+            this.ripples.push({ mesh: m, active: false, life: 0, maxLife: 0.9, speed: 1.8 });
+          }
+        }
+
+        spawnPuff(x, y, z, colorHex = 0xf8ebd0, count = 1, spread = 0.5, lift = 1.2) {
+          let spawned = 0;
+          for (let i = 0; i < this.puffs.length && spawned < count; i++) {
+            const p = this.puffs[i];
+            if (p.active) continue;
+            p.active = true;
+            p.life = 0;
+            p.maxLife = 0.38 + Math.random() * 0.25;
+            p.vx = (Math.random() - 0.5) * spread;
+            p.vy = lift * (0.5 + Math.random() * 0.6);
+            p.vz = (Math.random() - 0.5) * spread;
+            p.grow = 1.6 + Math.random() * 0.8;
+            p.mesh.position.set(x + (Math.random() - 0.5) * 0.22, y + 0.08, z + (Math.random() - 0.5) * 0.22);
+            p.mesh.scale.setScalar(0.65);
+            p.mesh.material.color.setHex(colorHex);
+            p.mesh.material.opacity = 0.72;
+            p.mesh.visible = true;
+            spawned++;
+          }
+        }
+
+        spawnRipple(x, y, z, speed = 2.0) {
+          for (let i = 0; i < this.ripples.length; i++) {
+            const r = this.ripples[i];
+            if (r.active) continue;
+            r.active = true;
+            r.life = 0;
+            r.maxLife = 0.85 + Math.random() * 0.25;
+            r.speed = speed;
+            r.mesh.position.set(x, y + 0.05, z);
+            r.mesh.scale.setScalar(0.55);
+            r.mesh.material.opacity = 0.72;
+            r.mesh.visible = true;
+            return;
+          }
+        }
+
+        update(dt) {
+          for (let i = 0; i < this.puffs.length; i++) {
+            const p = this.puffs[i];
+            if (!p.active) continue;
+            p.life += dt;
+            if (p.life >= p.maxLife) {
+              p.active = false;
+              p.mesh.visible = false;
+              continue;
+            }
+            const t = p.life / p.maxLife;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y += p.vy * dt;
+            p.mesh.position.z += p.vz * dt;
+            p.vy *= 0.94;
+            p.mesh.scale.setScalar(0.65 + t * p.grow);
+            p.mesh.material.opacity = (1 - t) * 0.65;
+          }
+
+          for (let i = 0; i < this.ripples.length; i++) {
+            const r = this.ripples[i];
+            if (!r.active) continue;
+            r.life += dt;
+            if (r.life >= r.maxLife) {
+              r.active = false;
+              r.mesh.visible = false;
+              continue;
+            }
+            const t = r.life / r.maxLife;
+            r.mesh.scale.setScalar(0.55 + t * r.speed);
+            r.mesh.material.opacity = (1 - t) * 0.68;
+          }
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         7. AUDIO ENGINE (100% Procedural Web Audio API — Zero External Files)
+         ----------------------------------------------------------------------- */
+      class AudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.surfGain = null;
+          this.breezeGain = null;
+          this.noiseBuffer = null;
+          this.muted = false;
+          this.volume = 0.65;
+          this.ready = false;
+          this.time = 0;
+          this.nextGullTime = 6.0;
+        }
+
+        unlock() {
+          if (this.ready) {
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.muted ? 0 : this.volume;
+            this.masterGain.connect(this.ctx.destination);
+
+            // Generate reusable 2-second pink-ish noise buffer
+            const sampleRate = this.ctx.sampleRate;
+            const len = sampleRate * 2;
+            this.noiseBuffer = this.ctx.createBuffer(1, len, sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.032;
+              b2 = 0.950 * b2 + white * 0.048;
+              data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.14) * 1.4));
+            }
+
+            // Ambient rhythmic ocean surf loop
+            const surfSrc = this.ctx.createBufferSource();
+            surfSrc.buffer = this.noiseBuffer;
+            surfSrc.loop = true;
+            const surfFilter = this.ctx.createBiquadFilter();
+            surfFilter.type = 'lowpass';
+            surfFilter.frequency.value = 340;
+            this.surfGain = this.ctx.createGain();
+            this.surfGain.gain.value = 0.16;
+            surfSrc.connect(surfFilter);
+            surfFilter.connect(this.surfGain);
+            this.surfGain.connect(this.masterGain);
+            surfSrc.start();
+
+            // Subtle coastal breeze (brightens slightly during short-glide altitude)
+            const breezeSrc = this.ctx.createBufferSource();
+            breezeSrc.buffer = this.noiseBuffer;
+            breezeSrc.loop = true;
+            const breezeFilter = this.ctx.createBiquadFilter();
+            breezeFilter.type = 'bandpass';
+            breezeFilter.frequency.value = 680;
+            breezeFilter.Q.value = 1.4;
+            this.breezeGain = this.ctx.createGain();
+            this.breezeGain.gain.value = 0.03;
+            breezeSrc.connect(breezeFilter);
+            breezeFilter.connect(this.breezeGain);
+            this.breezeGain.connect(this.masterGain);
+            breezeSrc.start();
+
+            this.ready = true;
+          } catch (err) {
+            console.warn('[AudioEngine] Web Audio unavailable:', err);
+          }
+        }
+
+        setMuted(flag) {
+          this.muted = flag;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        setVolume(val) {
+          this.volume = Math.max(0, Math.min(1, val));
+          if (this.masterGain && this.ctx && !this.muted) {
+            this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        updateAmbient(dt, isGliding, heightAboveGround) {
+          if (!this.ready || this.muted || !this.ctx) return;
+          this.time += dt;
+          // Soft rolling surf waves every ~5.5 seconds
+          const wave = 0.5 + 0.5 * Math.sin(this.time * 1.14);
+          this.surfGain.gain.setTargetAtTime(0.09 + wave * 0.12, this.ctx.currentTime, 0.15);
+
+          // Airy glide wind whistle when airborne
+          const airBoost = isGliding ? Math.min(0.14, 0.06 + heightAboveGround * 0.015) : 0.025;
+          this.breezeGain.gain.setTargetAtTime(airBoost, this.ctx.currentTime, 0.12);
+
+          // Occasional distant cheerful seagull call
+          if (this.time >= this.nextGullTime) {
+            this.playDistantGull();
+            this.nextGullTime = this.time + 9.0 + Math.random() * 14.0;
+          }
+        }
+
+        /** Surface-aware webbed footstep foley */
+        playFootstep(surfaceType) {
+          if (!this.ready || this.muted || !this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+
+          if (surfaceType === 'pier') {
+            // Hollow cozy cedar plank thock
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(145 + Math.random() * 25, now);
+            osc.frequency.exponentialRampToValueAtTime(68, now + 0.07);
+            g.gain.setValueAtTime(0.12, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(g); g.connect(this.masterGain);
+            osc.start(now); osc.stop(now + 0.09);
+          } else if (surfaceType === 'water') {
+            // Cute shallow surf splash plip
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1100 + Math.random() * 350, now);
+            filter.Q.value = 1.6;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.12, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            src.connect(filter); filter.connect(g); g.connect(this.masterGain);
+            src.start(now, Math.random(), 0.15);
+          } else if (surfaceType === 'rock') {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220 + Math.random() * 40, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.05);
+            g.gain.setValueAtTime(0.07, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+            osc.connect(g); g.connect(this.masterGain);
+            osc.start(now); osc.stop(now + 0.07);
+          } else {
+            // Soft dry sand / grass pat
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = surfaceType === 'grass' ? 520 : 880;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.07, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            src.connect(filter); filter.connect(g); g.connect(this.masterGain);
+            src.start(now, Math.random(), 0.09);
+          }
+        }
+
+        playJumpHop() {
+          if (!this.ready || this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.11);
+          g.gain.setValueAtTime(0.11, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(now); osc.stop(now + 0.15);
+        }
+
+        playWingFlap() {
+          if (!this.ready || this.muted || !this.ctx || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(280, now);
+          filter.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+          filter.Q.value = 0.9;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.18, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          src.connect(filter); filter.connect(g); g.connect(this.masterGain);
+          src.start(now, Math.random(), 0.24);
+        }
+
+        playUpdraftRescue() {
+          if (!this.ready || this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [392, 523.25, 659.25];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            g.gain.setValueAtTime(0.07, now + idx * 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.35);
+            osc.connect(g); g.connect(this.masterGain);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.38);
+          });
+        }
+
+        playDistantGull() {
+          if (!this.ready || this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1650 + Math.random() * 200, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.28);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.025, now + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(now); osc.stop(now + 0.34);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         8. ISLAND ENVIRONMENT (Welcome Cove, 22m Pier, Ocean, Palms & Sky)
+         ----------------------------------------------------------------------- */
+      class IslandEnvironment {
+        constructor(scene, worldMath) {
+          this.scene = scene;
+          this.world = worldMath;
+          this.animatedPalms = [];
+          this.animatedOats = [];
+          this.buoys = [];
+          this.clouds = [];
+          this.birds = [];
+          this.windsockSegs = [];
+          this.lanternGroup = null;
+          this.oceanMat = null;
+          this.oceanMesh = null;
+          this.sunLight = null;
+
+          this.buildSkyAndLighting();
+          this.buildTerrain();
+          this.buildOcean();
+          this.buildPier();
+          this.buildGlideRocks();
+          this.buildCoastalVegetation();
+          this.buildPropsAndDecor();
+          this.buildHarborBuoys();
+          this.buildCloudsAndBirds();
+        }
+
+        buildSkyAndLighting() {
+          const c = GameConfig.COLORS;
+
+          // Seamless Late-Morning Daylight fog matching sky horizon
+          this.scene.fog = new THREE.FogExp2(c.skyHorizon, 0.0068);
+
+          // Procedural gradient sky dome + glowing late-morning sun disc
+          const skyGeo = new THREE.SphereGeometry(220, 24, 16);
+          const skyMat = new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: {
+              uZenith: { value: new THREE.Color(c.skyZenith) },
+              uMid: { value: new THREE.Color(c.skyMid) },
+              uHorizon: { value: new THREE.Color(c.skyHorizon) },
+              uSunDir: { value: new THREE.Vector3(0.55, 0.62, 0.32).normalize() }
+            },
+            vertexShader: `
+              varying vec3 vWorldDir;
+              void main() {
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldDir = normalize(position);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              uniform vec3 uZenith;
+              uniform vec3 uMid;
+              uniform vec3 uHorizon;
+              uniform vec3 uSunDir;
+              varying vec3 vWorldDir;
+              void main() {
+                float h = clamp(vWorldDir.y, 0.0, 1.0);
+                vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
+                col = mix(col, uZenith, smoothstep(0.24, 0.92, h));
+                // Warm late-morning sun glow & crisp core
+                float sunDot = max(dot(normalize(vWorldDir), uSunDir), 0.0);
+                col += vec3(1.0, 0.94, 0.78) * pow(sunDot, 16.0) * 0.26;
+                col += vec3(1.0, 0.98, 0.90) * smoothstep(0.996, 0.9992, sunDot) * 0.85;
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          });
+          this.scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+          // Hemisphere fill (blue sky bounce + warm golden sand bounce)
+          const hemi = new THREE.HemisphereLight(c.hemiSky, c.hemiGround, 0.92);
+          this.scene.add(hemi);
+
+          // Primary late-morning sun light with crisp soft shadows
+          this.sunLight = new THREE.DirectionalLight(c.sunColor, 1.32);
+          this.sunLight.position.set(36, 48, 22);
+          this.sunLight.castShadow = true;
+          this.sunLight.shadow.mapSize.set(1024, 1024);
+          this.sunLight.shadow.camera.near = 10;
+          this.sunLight.shadow.camera.far = 125;
+          const d = 38;
+          this.sunLight.shadow.camera.left = -d;
+          this.sunLight.shadow.camera.right = d;
+          this.sunLight.shadow.camera.top = d;
+          this.sunLight.shadow.camera.bottom = -d;
+          this.sunLight.shadow.bias = -0.0005;
+          this.sunLight.shadow.normalBias = 0.035;
+          this.scene.add(this.sunLight);
+
+          // Cool back rim light so white pelican silhouette gleams warmly
+          const rim = new THREE.DirectionalLight(c.rimColor, 0.34);
+          rim.position.set(-28, 16, -32);
+          this.scene.add(rim);
+        }
+
+        buildTerrain() {
+          const width = 120;
+          const depth = 120;
+          const segs = 60;
+          const geo = new THREE.PlaneGeometry(width, depth, segs, segs);
+          geo.rotateX(-Math.PI / 2);
+
+          const pos = geo.attributes.position;
+          const colors = new Float32Array(pos.count * 3);
+          const col = new THREE.Color();
+
+          const colSeabedDeep = new THREE.Color(0x88b4aa);
+          const colSeabedShallow = new THREE.Color(0xd7c89c);
+          const colWetSand = new THREE.Color(0xdfc496);
+          const colDrySand = new THREE.Color(0xf4dfb3);
+          const colGrassLight = new THREE.Color(0x63b568);
+          const colGrassRich = new THREE.Color(0x3a8d52);
+
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const z = pos.getZ(i) + 6.0; // Shift grid slightly seaward to frame cove & pier nicely
+            const y = this.world.getTerrainHeight(x, z);
+            pos.setXYZ(i, x, y, z);
+
+            const shoreZ = this.world.getShoreZ(x);
+            const inland = shoreZ - z;
+
+            if (y < -2.2) {
+              col.copy(colSeabedDeep);
+            } else if (y < -0.1) {
+              const t = (y + 2.2) / 2.1;
+              col.copy(colSeabedDeep).lerp(colSeabedShallow, Math.max(0, Math.min(1, t)));
+            } else if (y < 0.42) {
+              const t = (y + 0.1) / 0.52;
+              col.copy(colWetSand).lerp(colDrySand, Math.max(0, Math.min(1, t)));
+            } else if (inland < 8.8 && y < 1.9) {
+              col.copy(colDrySand);
+            } else {
+              const gBlend = Math.min(1, Math.max(0, (inland - 8.2) / 3.8 + (y - 1.75) * 0.45));
+              const shade = Math.min(1, Math.max(0, (y - 2.4) / 4.2));
+              col.copy(colDrySand).lerp(colGrassLight, gBlend).lerp(colGrassRich, shade * 0.65);
+            }
+
+            // Slight natural warmth shift
+            const n = Math.sin(x * 0.45 + z * 0.35) * 0.02;
+            colors[i * 3] = Math.min(1, Math.max(0, col.r + n));
+            colors[i * 3 + 1] = Math.min(1, Math.max(0, col.g + n));
+            colors[i * 3 + 2] = Math.min(1, Math.max(0, col.b + n * 0.5));
+          }
+
+          geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+          geo.computeVertexNormals();
+
+          const sandTex = ProceduralTextures.createSandGrainTexture();
+          const mat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            map: sandTex,
+            roughness: 0.92,
+            metalness: 0.02
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.receiveShadow = true;
+          this.scene.add(mesh);
+        }
+
+        buildOcean(segs = 56) {
+          if (this.oceanMesh) {
+            this.scene.remove(this.oceanMesh);
+            this.oceanMesh.geometry.dispose();
+          }
+
+          const geo = new THREE.PlaneGeometry(360, 360, segs, segs);
+          geo.rotateX(-Math.PI / 2);
+
+          // Pre-bake true seabed depth into a vertex attribute (zero multi-pass render cost!)
+          const pos = geo.attributes.position;
+          const depths = new Float32Array(pos.count);
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const z = pos.getZ(i) + 120.0; // Extends far South toward open ocean horizon
+            pos.setZ(i, z);
+            const ty = this.world.getTerrainHeight(x, z);
+            let waterDepth = Math.max(0, GameConfig.WATER_Y - ty);
+
+            // Subtle foam halo around the emergent tide rocks!
+            for (let r = 0; r < this.world.glideRocks.length; r++) {
+              const rk = this.world.glideRocks[r];
+              const nx = (x - rk.x) / (rk.rx * 1.15);
+              const nz = (z - rk.z) / (rk.rz * 1.15);
+              const dRock = Math.sqrt(nx * nx + nz * nz);
+              if (dRock < 1.35) {
+                waterDepth = Math.min(waterDepth, Math.max(0, (dRock - 0.85) * 0.9));
+              }
+            }
+            depths[i] = waterDepth;
+          }
+          geo.setAttribute('aDepth', new THREE.BufferAttribute(depths, 1));
+
+          if (!this.oceanMat) {
+            this.oceanMat = new THREE.ShaderMaterial({
+              transparent: true,
+              depthWrite: false,
+              uniforms: {
+                uTime: { value: 0 },
+                uShallow: { value: new THREE.Color(0x52dfd4) },
+                uMid: { value: new THREE.Color(0x1da8bd) },
+                uDeep: { value: new THREE.Color(0x0f5c87) },
+                uFoam: { value: new THREE.Color(0xf7fffd) },
+                uFogColor: { value: new THREE.Color(GameConfig.COLORS.skyHorizon) },
+                uSunDir: { value: new THREE.Vector3(0.55, 0.62, 0.32).normalize() }
+              },
+              vertexShader: `
+                attribute float aDepth;
+                uniform float uTime;
+                varying float vDepth;
+                varying vec3 vWorldPos;
+                varying vec3 vNormalApprox;
+                void main() {
+                  vDepth = aDepth;
+                  vec3 p = position;
+                  float w1 = sin(p.x * 0.22 + uTime * 1.15) * 0.065;
+                  float w2 = cos(p.z * 0.26 + uTime * 0.92) * 0.055;
+                  float w3 = sin((p.x + p.z) * 0.14 - uTime * 0.72) * 0.035;
+                  // Calm wave height gently right at shore so foam hugs sand cleanly
+                  float calm = smoothstep(0.0, 0.85, aDepth);
+                  p.y += (w1 + w2 + w3) * (0.25 + 0.75 * calm);
+
+                  // Lightweight analytical normal approximation for specular sparkle
+                  float dx = cos(p.x * 0.22 + uTime * 1.15) * 0.065 * 0.22 + cos((p.x + p.z) * 0.14 - uTime * 0.72) * 0.035 * 0.14;
+                  float dz = -sin(p.z * 0.26 + uTime * 0.92) * 0.055 * 0.26 + cos((p.x + p.z) * 0.14 - uTime * 0.72) * 0.035 * 0.14;
+                  vNormalApprox = normalize(vec3(-dx * 2.2, 1.0, -dz * 2.2));
+
+                  vec4 wp = modelMatrix * vec4(p, 1.0);
+                  vWorldPos = wp.xyz;
+                  gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+              `,
+              fragmentShader: `
+                uniform float uTime;
+                uniform vec3 uShallow;
+                uniform vec3 uMid;
+                uniform vec3 uDeep;
+                uniform vec3 uFoam;
+                uniform vec3 uFogColor;
+                uniform vec3 uSunDir;
+                varying float vDepth;
+                varying vec3 vWorldPos;
+                varying vec3 vNormalApprox;
+                void main() {
+                  if (vDepth <= 0.005) discard;
+
+                  // Smooth depth gradient matching crystal lagoon to cerulean outer channel
+                  vec3 col = mix(uShallow, uMid, smoothstep(0.0, 2.5, vDepth));
+                  col = mix(col, uDeep, smoothstep(2.2, 9.5, vDepth));
+
+                  // Subtle animated bright caustic ribbons in shallow water
+                  float caustic = sin(vWorldPos.x * 1.3 + uTime * 1.2) * cos(vWorldPos.z * 1.2 - uTime * 0.95);
+                  float shallowMask = 1.0 - smoothstep(0.0, 3.8, vDepth);
+                  col += vec3(0.08, 0.14, 0.12) * max(0.0, caustic) * shallowMask;
+
+                  // Crisp lapping shoreline foam rings
+                  float lap = sin(vDepth * 13.0 - uTime * 2.4 + sin(vWorldPos.x * 0.6) * 1.4);
+                  float foamBand = smoothstep(0.58, 0.92, lap) * (1.0 - smoothstep(0.05, 0.78, vDepth));
+                  float shoreLip = 1.0 - smoothstep(0.01, 0.22, vDepth);
+                  float foam = clamp(foamBand * 0.72 + shoreLip * 0.85, 0.0, 1.0);
+                  col = mix(col, uFoam, foam);
+
+                  // Fresh sunlit Fresnel + late-morning sparkles
+                  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                  float fresnel = pow(1.0 - max(dot(viewDir, vNormalApprox), 0.0), 3.0);
+                  col = mix(col, uFogColor, fresnel * 0.22);
+
+                  vec3 halfVec = normalize(uSunDir + viewDir);
+                  float spec = pow(max(dot(vNormalApprox, halfVec), 0.0), 96.0);
+                  col += vec3(1.0, 0.98, 0.9) * spec * 0.68;
+
+                  // Gentle shoreline transparency so sandy floor & pebbles remain readable
+                  float alpha = smoothstep(0.0, 0.35, vDepth) * 0.84 + foam * 0.18;
+                  alpha = clamp(alpha, 0.0, 0.94);
+
+                  // Match scene exponential fog seamlessly to melt far horizon
+                  float dist = length(cameraPosition - vWorldPos);
+                  float fogFactor = 1.0 - exp(-pow(dist * 0.0068, 2.0));
+                  col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+                  gl_FragColor = vec4(col, alpha);
+                }
+              `
+            });
+          }
+
+          this.oceanMesh = new THREE.Mesh(geo, this.oceanMat);
+          this.oceanMesh.renderOrder = 2;
+          this.scene.add(this.oceanMesh);
+        }
+
+        buildPier() {
+          const cfg = GameConfig;
+          const pierGroup = new THREE.Group();
+          const woodTex = ProceduralTextures.createWoodPlankTexture();
+
+          const deckMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85, metalness: 0.02 });
+          const pilingMat = new THREE.MeshStandardMaterial({ color: 0x6f513b, roughness: 0.95 });
+          const wetPilingMat = new THREE.MeshStandardMaterial({ color: 0x3b4d3f, roughness: 0.88 });
+          const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd5be8d, roughness: 0.92 });
+
+          // Main deck walkway (z: -4.2 to 13.8)
+          const walkLen = cfg.PIER_T_START_Z - cfg.PIER_START_Z;
+          const walkGeo = new THREE.BoxGeometry(cfg.PIER_HALF_W * 2, 0.18, walkLen);
+          woodTex.repeat.set(1, 5);
+          const walkDeck = new THREE.Mesh(walkGeo, deckMat);
+          walkDeck.position.set(0, cfg.PIER_DECK_Y - 0.09, cfg.PIER_START_Z + walkLen * 0.5);
+          walkDeck.receiveShadow = true;
+          walkDeck.castShadow = true;
+          pierGroup.add(walkDeck);
+
+          // T-platform lookout deck (z: 13.8 to 17.8, width: 7.4m)
+          const tLen = cfg.PIER_END_Z - cfg.PIER_T_START_Z;
+          const tMat = new THREE.MeshStandardMaterial({
+            map: ProceduralTextures.createWoodPlankTexture(),
+            roughness: 0.85
+          });
+          tMat.map.repeat.set(2, 1.5);
+          const tDeck = new THREE.Mesh(new THREE.BoxGeometry(cfg.PIER_T_HALF_W * 2, 0.2, tLen), tMat);
+          tDeck.position.set(0, cfg.PIER_DECK_Y - 0.1, cfg.PIER_T_START_Z + tLen * 0.5);
+          tDeck.receiveShadow = true;
+          tDeck.castShadow = true;
+          pierGroup.add(tDeck);
+
+          // Smooth beach entrance ramp (z: -8.6 to -4.2)
+          const rampLen = cfg.PIER_START_Z - cfg.PIER_RAMP_START_Z;
+          const startY = this.world.getTerrainHeight(0, cfg.PIER_RAMP_START_Z) - 0.04;
+          const rise = cfg.PIER_DECK_Y - startY;
+          const slopeLen = Math.hypot(rampLen, rise);
+          const slopeAngle = Math.atan2(rise, rampLen);
+          const ramp = new THREE.Mesh(new THREE.BoxGeometry(cfg.PIER_HALF_W * 2, 0.16, slopeLen), tMat);
+          ramp.position.set(0, (startY + cfg.PIER_DECK_Y) * 0.5 - 0.08, (cfg.PIER_RAMP_START_Z + cfg.PIER_START_Z) * 0.5);
+          ramp.rotation.x = -slopeAngle;
+          ramp.receiveShadow = true;
+          ramp.castShadow = true;
+          pierGroup.add(ramp);
+
+          // Side timber trim beams beneath walkway
+          const beamGeo = new THREE.BoxGeometry(0.18, 0.26, walkLen + tLen);
+          [-1.55, 1.55].forEach((bx) => {
+            const beam = new THREE.Mesh(beamGeo, pilingMat);
+            beam.position.set(bx, cfg.PIER_DECK_Y - 0.26, cfg.PIER_START_Z + (walkLen + tLen) * 0.5);
+            beam.castShadow = true;
+            pierGroup.add(beam);
+          });
+
+          // Sturdy wooden pilings + green tidal wet bands + cozy rope bollards
+          const postPositions = [];
+          for (let z = -2.2; z <= 13.0; z += 3.8) {
+            postPositions.push({ x: -1.55, z, tall: true });
+            postPositions.push({ x: 1.55, z, tall: true });
+          }
+          for (let x = -3.3; x <= 3.3; x += 2.2) {
+            postPositions.push({ x, z: 14.2, tall: Math.abs(x) > 2.0 });
+            postPositions.push({ x, z: 17.5, tall: Math.abs(x) > 2.0 });
+          }
+
+          const pilingGeo = new THREE.CylinderGeometry(0.19, 0.21, 7.6, 10);
+          const wetGeo = new THREE.CylinderGeometry(0.205, 0.215, 0.65, 10);
+          const capGeo = new THREE.CylinderGeometry(0.22, 0.19, 0.12, 10);
+
+          postPositions.forEach((p, idx) => {
+            const post = new THREE.Mesh(pilingGeo, pilingMat);
+            post.position.set(p.x, p.tall ? cfg.PIER_DECK_Y + 0.9 - 3.8 : cfg.PIER_DECK_Y - 3.8, p.z);
+            post.castShadow = true;
+            post.receiveShadow = true;
+            pierGroup.add(post);
+
+            if (p.tall) {
+              // Slight rounded brass/weathered cap
+              const cap = new THREE.Mesh(capGeo, ropeMat);
+              cap.position.set(p.x, cfg.PIER_DECK_Y + 0.94, p.z);
+              pierGroup.add(cap);
+            }
+
+            // Algae/barnacle wet ring near water line
+            const seabedY = this.world.getTerrainHeight(p.x, p.z);
+            if (seabedY < 0.0) {
+              const wet = new THREE.Mesh(wetGeo, wetPilingMat);
+              wet.position.set(p.x, -0.05, p.z);
+              pierGroup.add(wet);
+            }
+
+            // Cross braces between paired walkway posts
+            if (p.x < 0 && idx % 2 === 0 && p.z < 13.5 && seabedY < 0.2) {
+              const cross = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.14), pilingMat);
+              cross.position.set(0, 0.65, p.z);
+              pierGroup.add(cross);
+            }
+          });
+
+          // Sagging rope handrails connecting walkway bollards
+          for (let side of [-1.55, 1.55]) {
+            for (let z = -2.2; z < 13.0; z += 3.8) {
+              const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(side, cfg.PIER_DECK_Y + 0.78, z),
+                new THREE.Vector3(side, cfg.PIER_DECK_Y + 0.56, z + 1.9),
+                new THREE.Vector3(side, cfg.PIER_DECK_Y + 0.78, z + 3.8)
+              ]);
+              const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.045, 6, false), ropeMat);
+              rope.castShadow = true;
+              pierGroup.add(rope);
+            }
+          }
+
+          // Cozy tall lantern post + swinging warm brass lantern on right T-deck corner
+          const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 2.7, 8), pilingMat);
+          lPost.position.set(3.3, cfg.PIER_DECK_Y + 1.35, 14.2);
+          lPost.castShadow = true;
+          pierGroup.add(lPost);
+
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.1), pilingMat);
+          arm.position.set(2.98, cfg.PIER_DECK_Y + 2.6, 14.2);
+          pierGroup.add(arm);
+
+          this.lanternGroup = new THREE.Group();
+          this.lanternGroup.position.set(2.68, cfg.PIER_DECK_Y + 2.55, 14.2);
+          const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0x3f3c37 }));
+          chain.position.y = -0.17;
+          const capL = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0x45494a, metalness: 0.5, roughness: 0.4 }));
+          capL.position.y = -0.38;
+          const globe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xffb347, emissiveIntensity: 0.55 }));
+          globe.position.y = -0.54;
+          const baseL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.06, 6), new THREE.MeshStandardMaterial({ color: 0x45494a }));
+          baseL.position.y = -0.66;
+          this.lanternGroup.add(chain, capL, globe, baseL);
+          pierGroup.add(this.lanternGroup);
+
+          // Fluttering striped coral-and-cream harbor windsock on left T-deck corner
+          const wPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 3.1, 8), new THREE.MeshStandardMaterial({ color: 0xe6e8e8, metalness: 0.3, roughness: 0.5 }));
+          wPole.position.set(-3.3, cfg.PIER_DECK_Y + 1.55, 17.5);
+          wPole.castShadow = true;
+          pierGroup.add(wPole);
+
+          let parentPivot = new THREE.Group();
+          parentPivot.position.set(-3.3, cfg.PIER_DECK_Y + 3.05, 17.5);
+          pierGroup.add(parentPivot);
+          const sockColors = [0xe56a1e, 0xfaf8f2, 0xe56a1e, 0xfaf8f2, 0xe56a1e];
+          for (let i = 0; i < sockColors.length; i++) {
+            const seg = new THREE.Group();
+            const r1 = 0.21 - i * 0.025;
+            const r2 = 0.21 - (i + 1) * 0.025;
+            const cone = new THREE.Mesh(
+              new THREE.CylinderGeometry(r2, r1, 0.26, 10, 1, true),
+              new THREE.MeshStandardMaterial({ color: sockColors[i], side: THREE.DoubleSide, roughness: 0.85 })
+            );
+            cone.rotation.z = Math.PI / 2;
+            cone.position.x = 0.14;
+            seg.add(cone);
+            if (i > 0) seg.position.x = 0.25;
+            parentPivot.add(seg);
+            this.windsockSegs.push(seg);
+            parentPivot = seg;
+          }
+
+          // Pure decorative harbor props on pier corner (bait crate & coiled rope — zero fishing logic!)
+          const crateMat = new THREE.MeshStandardMaterial({ color: 0xb98c5c, roughness: 0.9 });
+          const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.56, 0.6), crateMat);
+          crate.position.set(2.9, cfg.PIER_DECK_Y + 0.28, 15.1);
+          crate.rotation.y = -0.25;
+          crate.castShadow = true; crate.receiveShadow = true;
+          pierGroup.add(crate);
+
+          // Tiny release scale tray box (subtle nod to Field Guide spirit!)
+          const tray = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.52), new THREE.MeshStandardMaterial({ color: 0xe3f1f0, roughness: 0.7 }));
+          tray.position.set(-2.6, cfg.PIER_DECK_Y + 0.07, 15.1);
+          tray.rotation.y = 0.22;
+          tray.receiveShadow = true;
+          pierGroup.add(tray);
+
+          // Coiled hemp rope
+          const coil = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 7, 16), ropeMat);
+          coil.rotation.x = Math.PI / 2;
+          coil.position.set(-2.9, cfg.PIER_DECK_Y + 0.06, 16.5);
+          pierGroup.add(coil);
+
+          this.scene.add(pierGroup);
+        }
+
+        buildGlideRocks() {
+          const rockMat = new THREE.MeshStandardMaterial({ color: 0xd0c6b3, roughness: 0.93, flatShading: true });
+          const wetMat = new THREE.MeshStandardMaterial({ color: 0x7e8a7e, roughness: 0.85, flatShading: true });
+          const mossMat = new THREE.MeshStandardMaterial({ color: 0x6ea662, roughness: 0.9, flatShading: true });
+
+          this.world.glideRocks.forEach((r) => {
+            const group = new THREE.Group();
+            group.position.set(r.x, 0, r.z);
+
+            // Base rock dipping into clear seabed
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(r.rx * 0.95, r.rx * 1.25, r.topY + 2.8, 9), wetMat);
+            base.scale.set(1, 1, r.rz / r.rx);
+            base.position.y = (r.topY - 2.8) * 0.5;
+            base.receiveShadow = true;
+            base.castShadow = true;
+            group.add(base);
+
+            // Walkable sunlit limestone flat top cap
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(r.rx * 0.94, r.rx * 1.0, 0.6, 10), rockMat);
+            cap.scale.set(1, 1, r.rz / r.rx);
+            cap.position.y = r.topY - 0.3;
+            cap.receiveShadow = true;
+            cap.castShadow = true;
+            group.add(cap);
+
+            // Small cozy sea-grass tuft on edge
+            const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), mossMat);
+            tuft.position.set(r.rx * 0.55, r.topY + 0.08, -r.rz * 0.3);
+            tuft.scale.set(1.2, 0.55, 0.9);
+            group.add(tuft);
+
+            this.scene.add(group);
+          });
+        }
+
+        createPalmTree(x, z, scale = 1.0, leanAngle = 0.25, facing = 0) {
+          const y = this.world.getTerrainHeight(x, z);
+          const group = new THREE.Group();
+          group.position.set(x, y - 0.1, z);
+          group.rotation.y = facing;
+
+          const trunkMat = new THREE.MeshStandardMaterial({ color: 0x9b7a59, roughness: 0.94 });
+          const frondMat = new THREE.MeshStandardMaterial({ color: 0x3f9d57, roughness: 0.78, side: THREE.DoubleSide });
+          const nutMat = new THREE.MeshStandardMaterial({ color: 0x6b4728, roughness: 0.85 });
+
+          // Curved coconut trunk built from 6 slightly offset stacked cylinders
+          let px = 0, py = 0;
+          const segs = 6;
+          for (let i = 0; i < segs; i++) {
+            const t = i / (segs - 1);
+            const h = 1.08 * scale;
+            const rTop = (0.28 - t * 0.11) * scale;
+            const rBot = (0.33 - t * 0.11) * scale;
+            const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h * 1.08, 7), trunkMat);
+            const tilt = leanAngle * (0.35 + t * 0.9);
+            seg.position.set(px + Math.sin(tilt) * h * 0.45, py + Math.cos(tilt) * h * 0.45, 0);
+            seg.rotation.z = -tilt;
+            seg.castShadow = true;
+            seg.receiveShadow = true;
+            group.add(seg);
+            px += Math.sin(tilt) * h * 0.92;
+            py += Math.cos(tilt) * h * 0.92;
+          }
+
+          // Crown pivot sways gently in morning trade winds
+          const crown = new THREE.Group();
+          crown.position.set(px, py, 0);
+          group.add(crown);
+
+          // Tiny cluster of 3 coconuts
+          for (let c = 0; c < 3; c++) {
+            const ang = (c / 3) * Math.PI * 2;
+            const nut = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 7, 6), nutMat);
+            nut.position.set(Math.cos(ang) * 0.22 * scale, -0.1 * scale, Math.sin(ang) * 0.22 * scale);
+            crown.add(nut);
+          }
+
+          // 7 drooping curved stylized palm fronds
+          const frondCount = 7;
+          for (let f = 0; f < frondCount; f++) {
+            const yaw = (f / frondCount) * Math.PI * 2 + (f % 2) * 0.15;
+            const fGroup = new THREE.Group();
+            fGroup.rotation.y = yaw;
+
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.quadraticCurveTo(1.2 * scale, 0.48 * scale, 2.75 * scale, 0);
+            shape.quadraticCurveTo(1.2 * scale, -0.48 * scale, 0, 0);
+            const frondGeo = new THREE.ShapeGeometry(shape, 5);
+            // Bend frond gently downward along its length
+            const fp = frondGeo.attributes.position;
+            for (let v = 0; v < fp.count; v++) {
+              const u = fp.getX(v) / (2.75 * scale);
+              fp.setZ(v, -Math.pow(u, 1.85) * 1.15 * scale + Math.sin(u * Math.PI) * 0.26 * scale);
+            }
+            frondGeo.computeVertexNormals();
+            const frond = new THREE.Mesh(frondGeo, frondMat);
+            frond.rotation.x = Math.PI / 2;
+            frond.rotation.y = -0.16;
+            frond.castShadow = true;
+            fGroup.add(frond);
+            crown.add(fGroup);
+          }
+
+          this.scene.add(group);
+          this.animatedPalms.push({ crown, phase: Math.random() * Math.PI * 2, speed: 1.0 + Math.random() * 0.45 });
+        }
+
+        buildCoastalVegetation() {
+          // 14 welcoming palms framing the sandy crescent & hill backdrop
+          const palmSpecs = [
+            [-6.5, -11.5, 1.1, 0.28, 0.3],
+            [-11.8, -9.8, 0.95, 0.34, 0.6],
+            [-17.2, -6.5, 1.18, 0.32, 0.9],
+            [-21.5, -4.5, 0.92, 0.24, 1.1],
+            [-14.5, -15.5, 1.25, 0.18, 0.2],
+            [-4.0, -16.8, 1.28, 0.22, -0.3],
+            [5.8, -11.0, 1.05, 0.34, 2.7],
+            [11.2, -9.5, 1.22, 0.3, 2.4],
+            [16.8, -6.8, 0.96, 0.36, 2.2],
+            [21.2, -4.0, 1.14, 0.28, 2.0],
+            [14.2, -16.2, 1.32, 0.22, 2.9],
+            [3.2, -18.5, 1.15, 0.18, 1.8],
+            [-9.5, -18.2, 1.02, 0.2, 0.5],
+            [23.5, -9.0, 1.0, 0.28, 2.5]
+          ];
+          palmSpecs.forEach(([x, z, s, lean, f]) => this.createPalmTree(x, z, s, lean, f));
+
+          // Tropical ferns & hibiscus bushes scattered gracefully near grassy edge
+          const bushMat = new THREE.MeshStandardMaterial({ color: 0x3f9954, roughness: 0.85, flatShading: true });
+          const flowerColors = [0xf06d5b, 0xffd152, 0xf27d8b];
+          const bushSpots = [
+            [-8.5, -12.8], [-13.5, -11.8], [-19.5, -8.5], [-4.8, -14.2],
+            [7.8, -12.2], [13.5, -11.4], [19.0, -8.0], [4.5, -14.6],
+            [-16.2, -13.5], [16.5, -13.8], [0.2, -17.5], [-10.8, -15.6]
+          ];
+          bushSpots.forEach(([x, z], idx) => {
+            const y = this.world.getTerrainHeight(x, z);
+            const g = new THREE.Group();
+            g.position.set(x, y + 0.1, z);
+            for (let k = 0; k < 3; k++) {
+              const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68 - k * 0.12, 0), bushMat);
+              puff.position.set((k - 1) * 0.42, k * 0.15 + 0.25, (k % 2 - 0.5) * 0.25);
+              puff.scale.set(1.15, 0.8, 1.05);
+              puff.castShadow = true;
+              puff.receiveShadow = true;
+              g.add(puff);
+            }
+            // Tiny cheerful hibiscus blossoms
+            const flMat = new THREE.MeshBasicMaterial({ color: flowerColors[idx % flowerColors.length] });
+            for (let f = 0; f < 3; f++) {
+              const fl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), flMat);
+              fl.position.set((Math.random() - 0.5) * 1.1, 0.65 + Math.random() * 0.32, 0.38 + Math.random() * 0.25);
+              g.add(fl);
+            }
+            this.scene.add(g);
+          });
+
+          // Swaying golden-green sea oats tufts along the dune line
+          const oatMat = new THREE.MeshStandardMaterial({ color: 0xb6b865, roughness: 0.88, side: THREE.DoubleSide });
+          const oatGeo = new THREE.ConeGeometry(0.06, 0.95, 4);
+          oatGeo.translate(0, 0.47, 0);
+          for (let i = 0; i < 24; i++) {
+            const x = -22 + Math.random() * 44;
+            if (Math.abs(x) < 3.6) continue; // Keep pier walkway clear!
+            const z = this.world.getShoreZ(x) - (6.8 + Math.random() * 4.0);
+            const y = this.world.getTerrainHeight(x, z);
+            const cluster = new THREE.Group();
+            cluster.position.set(x, y, z);
+            for (let b = 0; b < 4; b++) {
+              const blade = new THREE.Mesh(oatGeo, oatMat);
+              blade.position.set((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4);
+              blade.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.35);
+              cluster.add(blade);
+            }
+            this.scene.add(cluster);
+            this.animatedOats.push({ group: cluster, phase: Math.random() * Math.PI * 2 });
+          }
+
+          // Instanced underwater seagrass blades gleaming under crystal shallow water!
+          const sgGeo = new THREE.PlaneGeometry(0.14, 0.65);
+          sgGeo.translate(0, 0.32, 0);
+          const sgMat = new THREE.MeshStandardMaterial({ color: 0x2d8d72, roughness: 0.85, side: THREE.DoubleSide });
+          const sgCount = 65;
+          const sgInst = new THREE.InstancedMesh(sgGeo, sgMat, sgCount);
+          const dummy = new THREE.Object3D();
+          let placed = 0;
+          for (let i = 0; i < 160 && placed < sgCount; i++) {
+            const x = -18 + Math.random() * 36;
+            const z = this.world.getShoreZ(x) + 1.8 + Math.random() * 14.0;
+            const ty = this.world.getTerrainHeight(x, z);
+            if (ty < -0.35 && ty > -3.6) {
+              dummy.position.set(x, ty, z);
+              dummy.rotation.set((Math.random() - 0.5) * 0.2, Math.random() * Math.PI, (Math.random() - 0.5) * 0.2);
+              const sc = 0.75 + Math.random() * 0.85;
+              dummy.scale.set(sc, sc, sc);
+              dummy.updateMatrix();
+              sgInst.setMatrixAt(placed++, dummy.matrix);
+            }
+          }
+          sgInst.count = placed;
+          this.scene.add(sgInst);
+        }
+
+        buildPropsAndDecor() {
+          const rockMat = new THREE.MeshStandardMaterial({ color: 0xd0c6b3, roughness: 0.92, flatShading: true });
+
+          // Flanking limestone coastal boulders defining Welcome Cove edges naturally
+          const boulders = [
+            [-21.5, -1.5, 2.7], [-24.0, 4.5, 3.0], [-19.2, -3.8, 1.5],
+            [22.0, -0.5, 2.8], [24.5, 5.5, 2.6], [19.4, -3.2, 1.4],
+            [-7.5, -4.8, 0.75], [8.8, -4.2, 0.85], [14.2, -1.8, 0.65]
+          ];
+          boulders.forEach(([x, z, r]) => {
+            const y = this.world.getTerrainHeight(x, z);
+            const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), rockMat);
+            b.scale.set(1.15, 0.72, 0.95);
+            b.position.set(x, y + r * 0.2, z);
+            b.rotation.set(Math.random() * 0.5, Math.random() * Math.PI, Math.random() * 0.4);
+            b.castShadow = true; b.receiveShadow = true;
+            this.scene.add(b);
+          });
+
+          // Wooden "WELCOME COVE" entrance signpost beside the pier ramp
+          const postMat = new THREE.MeshStandardMaterial({ color: 0x8a6445, roughness: 0.9 });
+          const signTex = ProceduralTextures.createSignTexture('WELCOME COVE', 'Sunbeak Cay · Pier 1');
+          const signGroup = new THREE.Group();
+          const sx = -2.85, sz = -7.8;
+          const sy = this.world.getTerrainHeight(sx, sz);
+          signGroup.position.set(sx, sy, sz);
+          signGroup.rotation.y = 0.35;
+          const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.75, 7), postMat);
+          p1.position.y = 0.85; p1.castShadow = true;
+          const board = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.66, 0.08), [
+            postMat, postMat, postMat, postMat,
+            new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }),
+            postMat
+          ]);
+          board.position.y = 1.48; board.castShadow = true;
+          signGroup.add(p1, board);
+          this.scene.add(signGroup);
+
+          // Sun-bleached driftwood log on West beach
+          const drift = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.8, 7), new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.95 }));
+          drift.rotation.z = Math.PI / 2;
+          drift.rotation.y = 0.42;
+          const dx = -8.2, dz = -5.0;
+          drift.position.set(dx, this.world.getTerrainHeight(dx, dz) + 0.16, dz);
+          drift.castShadow = true; drift.receiveShadow = true;
+          this.scene.add(drift);
+
+          // Cute coral/pink beach starfish!
+          const starColors = [0xf27d5b, 0xffa64d, 0xeb6c79];
+          [[-4.5, -2.5], [5.8, -1.9], [9.5, -0.4], [-9.2, -0.9]].forEach(([x, z], idx) => {
+            const y = Math.max(0.03, this.world.getTerrainHeight(x, z));
+            const star = new THREE.Group();
+            star.position.set(x, y + 0.04, z);
+            star.rotation.y = idx * 1.1;
+            const mat = new THREE.MeshStandardMaterial({ color: starColors[idx % starColors.length], roughness: 0.7 });
+            for (let a = 0; a < 5; a++) {
+              const arm = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 5), mat);
+              arm.rotation.z = Math.PI / 2;
+              arm.rotation.y = (a / 5) * Math.PI * 2;
+              arm.position.set(Math.cos((a / 5) * Math.PI * 2) * 0.1, 0, -Math.sin((a / 5) * Math.PI * 2) * 0.1);
+              star.add(arm);
+            }
+            this.scene.add(star);
+          });
+
+          // Tiny cozy whitewashed cottage peeking far back on Sunbeak Hill (pure scenic landmark!)
+          const hut = new THREE.Group();
+          const hx = 0, hz = -29.5;
+          const hy = this.world.getTerrainHeight(hx, hz);
+          hut.position.set(hx, hy - 0.3, hz);
+          const walls = new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.2, 4.6), new THREE.MeshStandardMaterial({ color: 0xbce0d5, roughness: 0.85 }));
+          walls.position.y = 1.6; walls.castShadow = true; walls.receiveShadow = true;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.1, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0xe07a5f, roughness: 0.85 }));
+          roof.position.y = 4.25; roof.rotation.y = Math.PI / 4; roof.castShadow = true;
+          const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 0.12), new THREE.MeshStandardMaterial({ color: 0xf7efe0 }));
+          door.position.set(0, 0.95, 2.31);
+          hut.add(walls, roof, door);
+          this.scene.add(hut);
+        }
+
+        buildHarborBuoys() {
+          const redMat = new THREE.MeshStandardMaterial({ color: 0xe6533e, roughness: 0.55 });
+          const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.65 });
+
+          // Curved ring of 7 gentle bobbing buoys visually bounding the starter cove
+          const angles = [-0.95, -0.62, -0.3, 0.0, 0.3, 0.62, 0.95];
+          const radius = 27.5;
+          angles.forEach((ang, i) => {
+            const x = Math.sin(ang) * radius;
+            const z = 2.0 + Math.cos(ang) * radius;
+            const b = new THREE.Group();
+            b.position.set(x, 0, z);
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.72, 10), redMat);
+            body.position.y = 0.05;
+            const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.2, 10), whiteMat);
+            stripe.position.y = 0.2;
+            const top = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.55, 8), whiteMat);
+            top.position.y = 0.66;
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd152 }));
+            tip.position.y = 0.96;
+            b.add(body, stripe, top, tip);
+            this.scene.add(b);
+            this.buoys.push({ group: b, x, z, phase: i * 0.9 });
+          });
+        }
+
+        buildCloudsAndBirds() {
+          // Cozy puffy stylized cloud clusters drifting high in late-morning sky
+          const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+          for (let i = 0; i < 8; i++) {
+            const c = new THREE.Group();
+            const puffs = 3 + (i % 3);
+            for (let p = 0; p < puffs; p++) {
+              const s = 3.2 + Math.random() * 2.8;
+              const m = new THREE.Mesh(new THREE.SphereGeometry(s, 9, 7), cloudMat);
+              m.scale.set(1.4, 0.65, 1.0);
+              m.position.set((p - 1) * 3.8, (Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 1.8);
+              c.add(m);
+            }
+            c.position.set(-90 + i * 28, 34 + Math.random() * 14, -55 - Math.random() * 45 + (i % 2) * 90);
+            this.scene.add(c);
+            this.clouds.push({ group: c, speed: 0.65 + Math.random() * 0.45 });
+          }
+
+          // Distant non-interactive soaring sea-bird silhouettes circling gracefully above bay
+          const birdMat = new THREE.MeshBasicMaterial({ color: 0xf4f8fa, side: THREE.DoubleSide });
+          for (let i = 0; i < 5; i++) {
+            const g = new THREE.Group();
+            const wL = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.25), birdMat);
+            wL.position.x = -0.55; wL.rotation.x = Math.PI / 2;
+            const wR = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.25), birdMat);
+            wR.position.x = 0.55; wR.rotation.x = Math.PI / 2;
+            g.add(wL, wR);
+            this.scene.add(g);
+            this.birds.push({
+              group: g, wL, wR,
+              centerX: (i - 2) * 10,
+              centerZ: 14 + (i % 2) * 16,
+              radius: 14 + i * 4,
+              height: 16 + i * 2.4,
+              angle: Math.random() * Math.PI * 2,
+              speed: 0.28 + Math.random() * 0.14
+            });
+          }
+        }
+
+        setQuality(preset) {
+          if (preset === 'low') {
+            this.sunLight.castShadow = false;
+            this.buildOcean(38);
+          } else if (preset === 'med') {
+            this.sunLight.castShadow = true;
+            this.sunLight.shadow.mapSize.set(1024, 1024);
+            this.sunLight.shadow.map && this.sunLight.shadow.map.dispose();
+            this.sunLight.shadow.map = null;
+            this.buildOcean(56);
+          } else {
+            this.sunLight.castShadow = true;
+            this.sunLight.shadow.mapSize.set(2048, 2048);
+            this.sunLight.shadow.map && this.sunLight.shadow.map.dispose();
+            this.sunLight.shadow.map = null;
+            this.buildOcean(72);
+          }
+        }
+
+        update(dt, time) {
+          if (this.oceanMat) this.oceanMat.uniforms.uTime.value = time;
+
+          // Gentle palm frond breeze sway
+          for (let i = 0; i < this.animatedPalms.length; i++) {
+            const p = this.animatedPalms[i];
+            p.crown.rotation.z = Math.sin(time * p.speed + p.phase) * 0.045;
+            p.crown.rotation.x = Math.cos(time * p.speed * 0.7 + p.phase) * 0.03;
+          }
+
+          // Swaying sea oats
+          for (let i = 0; i < this.animatedOats.length; i++) {
+            const o = this.animatedOats[i];
+            o.group.rotation.z = Math.sin(time * 2.1 + o.phase) * 0.1;
+          }
+
+          // Harbor buoy bobbing with exact wave height math
+          for (let i = 0; i < this.buoys.length; i++) {
+            const b = this.buoys[i];
+            b.group.position.y = this.world.getWaterHeight(b.x, b.z, time) - 0.04;
+            b.group.rotation.z = Math.sin(time * 1.6 + b.phase) * 0.09;
+            b.group.rotation.x = Math.cos(time * 1.3 + b.phase) * 0.07;
+          }
+
+          // Swinging pier lantern & fluttering striped windsock
+          if (this.lanternGroup) {
+            this.lanternGroup.rotation.z = Math.sin(time * 1.9) * 0.08;
+            this.lanternGroup.rotation.x = Math.cos(time * 1.4) * 0.05;
+          }
+          for (let i = 0; i < this.windsockSegs.length; i++) {
+            const seg = this.windsockSegs[i];
+            seg.rotation.y = Math.sin(time * 4.5 - i * 0.9) * (0.08 + i * 0.025);
+            seg.rotation.z = -0.05 + Math.cos(time * 3.6 - i * 0.7) * 0.04;
+          }
+
+          // Drifting puffy sky clouds
+          for (let i = 0; i < this.clouds.length; i++) {
+            const c = this.clouds[i];
+            c.group.position.x += c.speed * dt;
+            if (c.group.position.x > 130) c.group.position.x = -130;
+          }
+
+          // Distant circling sea-birds
+          for (let i = 0; i < this.birds.length; i++) {
+            const b = this.birds[i];
+            b.angle += b.speed * dt;
+            const bx = b.centerX + Math.cos(b.angle) * b.radius;
+            const bz = b.centerZ + Math.sin(b.angle) * b.radius;
+            b.group.position.set(bx, b.height + Math.sin(time * 1.1 + i) * 0.7, bz);
+            b.group.rotation.y = -b.angle;
+            const flap = Math.sin(time * 4.2 + i * 2.1) * 0.35;
+            b.wL.rotation.y = flap;
+            b.wR.rotation.y = -flap;
+          }
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         9. PELICAN CHARACTER (Stylized American White Pelican — zero headwear!)
+         Hierarchical Three.js rig ready for M2 RightWingSocket rod attachment.
+         Local +Z = forward (orange bill), Local Y = 0 = webbed feet ground plane.
+         ----------------------------------------------------------------------- */
+      class PelicanCharacter {
+        constructor(scene) {
+          this.root = new THREE.Group();
+          this.bodyPivot = new THREE.Group();
+          this.root.add(this.bodyPivot);
+
+          const c = GameConfig.COLORS;
+          const whiteMat = new THREE.MeshStandardMaterial({ color: c.pelicanWhite, roughness: 0.76, metalness: 0.0 });
+          const shadeMat = new THREE.MeshStandardMaterial({ color: c.pelicanShade, roughness: 0.82, metalness: 0.0 });
+          const blackMat = new THREE.MeshStandardMaterial({ color: c.pelicanBlack, roughness: 0.68, metalness: 0.04 });
+          const orangeMat = new THREE.MeshStandardMaterial({ color: c.beakOrange, roughness: 0.45, metalness: 0.05 });
+          const tipMat = new THREE.MeshStandardMaterial({ color: c.beakTip, roughness: 0.42, metalness: 0.05 });
+          const pouchMat = new THREE.MeshStandardMaterial({ color: c.beakPouch, roughness: 0.62, metalness: 0.0 });
+          const footMat = new THREE.MeshStandardMaterial({ color: c.feetCoral, roughness: 0.56, metalness: 0.02 });
+          const eyeMat = new THREE.MeshStandardMaterial({ color: 0x151a22, roughness: 0.1, metalness: 0.1 });
+          const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+          // --- Teardrop Plump Torso (wide cozy hips for behind-camera charm!) ---
+          const torsoPts = [
+            new THREE.Vector2(0.01, 0.0),
+            new THREE.Vector2(0.24, 0.04),
+            new THREE.Vector2(0.32, 0.18),
+            new THREE.Vector2(0.31, 0.34),
+            new THREE.Vector2(0.25, 0.48),
+            new THREE.Vector2(0.16, 0.58),
+            new THREE.Vector2(0.02, 0.62)
+          ];
+          const torsoGeo = new THREE.LatheGeometry(torsoPts, 16);
+          const torso = new THREE.Mesh(torsoGeo, whiteMat);
+          torso.scale.set(0.95, 1.0, 1.12);
+          torso.position.set(0, 0.22, -0.02);
+          torso.rotation.x = 0.22; // Gentle upright cozy lean forward
+          torso.castShadow = true; torso.receiveShadow = true;
+          this.bodyPivot.add(torso);
+
+          // Soft warm-gray belly tuft
+          const belly = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), shadeMat);
+          belly.scale.set(0.9, 1.05, 0.85);
+          belly.position.set(0, 0.39, 0.1);
+          this.bodyPivot.add(belly);
+
+          // Upturned adorable fanned tail tuft (5 soft white feathers)
+          this.tailPivot = new THREE.Group();
+          this.tailPivot.position.set(0, 0.35, -0.34);
+          for (let i = -2; i <= 2; i++) {
+            const feather = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), i % 2 === 0 ? whiteMat : shadeMat);
+            feather.rotation.x = -1.15;
+            feather.rotation.z = -i * 0.22;
+            feather.position.set(i * 0.045, 0.05, -0.08);
+            feather.castShadow = true;
+            this.tailPivot.add(feather);
+          }
+          this.bodyPivot.add(this.tailPivot);
+
+          // --- Neck & Head Pivot ---
+          this.headPivot = new THREE.Group();
+          this.headPivot.position.set(0, 0.72, 0.12);
+          this.bodyPivot.add(this.headPivot);
+
+          // Curved neck link
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.24, 12), whiteMat);
+          neck.position.set(0, 0.04, 0.0);
+          neck.rotation.x = 0.1;
+          neck.castShadow = true;
+          this.headPivot.add(neck);
+
+          // Rounded pure white head
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 12), whiteMat);
+          head.scale.set(0.98, 0.96, 1.12);
+          head.position.set(0, 0.19, 0.03);
+          head.castShadow = true;
+          this.headPivot.add(head);
+
+          // Natural small feathered crest on crown (pure bird silhouette — ZERO hats!)
+          this.crestPivot = new THREE.Group();
+          this.crestPivot.position.set(0, 0.34, -0.06);
+          for (let i = 0; i < 3; i++) {
+            const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.14 - i * 0.02, 5), i === 1 ? whiteMat : shadeMat);
+            tuft.rotation.x = -1.15 - i * 0.18;
+            tuft.position.set((i - 1) * 0.032, -i * 0.015, -i * 0.03);
+            this.crestPivot.add(tuft);
+          }
+          this.headPivot.add(this.crestPivot);
+
+          // --- Expressive Glossy Bead Eyes + Catchlights + Animated Eyelid Caps ---
+          this.leftLid = null;
+          this.rightLid = null;
+          [-1, 1].forEach((side) => {
+            const eyeGroup = new THREE.Group();
+            eyeGroup.position.set(side * 0.125, 0.23, 0.145);
+
+            const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), eyeMat);
+            eyeGroup.add(eyeball);
+
+            // Twin cheerful white specular catchlights
+            const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 6), glintMat);
+            glint1.position.set(side * 0.01, 0.014, 0.033);
+            eyeGroup.add(glint1);
+            const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 5), glintMat);
+            glint2.position.set(-side * 0.008, -0.01, 0.034);
+            eyeGroup.add(glint2);
+
+            // Tiny floating white eyelid cap for smooth blinking & expressions
+            const lid = new THREE.Mesh(
+              new THREE.SphereGeometry(0.043, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55),
+              whiteMat
+            );
+            lid.rotation.x = -Math.PI * 0.62; // Open by default
+            eyeGroup.add(lid);
+            if (side < 0) this.leftLid = lid;
+            else this.rightLid = lid;
+
+            this.headPivot.add(eyeGroup);
+          });
+
+          // --- Iconic Oversized Orange Beak & Expandable Gular Pouch (~0.56m long!) ---
+          // Upper Mandible (hinged slightly above snout)
+          this.upperBillPivot = new THREE.Group();
+          this.upperBillPivot.position.set(0, 0.19, 0.19);
+          const upperShape = new THREE.Shape();
+          upperShape.moveTo(0, -0.03);
+          upperShape.lineTo(0.51, -0.025);
+          upperShape.quadraticCurveTo(0.555, -0.02, 0.555, 0.01);
+          upperShape.quadraticCurveTo(0.51, 0.06, 0.0, 0.08);
+          upperShape.closePath();
+          const upperGeo = new THREE.ExtrudeGeometry(upperShape, {
+            depth: 0.11,
+            bevelEnabled: true,
+            bevelThickness: 0.025,
+            bevelSize: 0.018,
+            bevelSegments: 2
+          });
+          upperGeo.rotateY(-Math.PI / 2); // Point forward along +Z
+          upperGeo.translate(0.055, -0.015, 0);
+          const upperBill = new THREE.Mesh(upperGeo, orangeMat);
+          upperBill.castShadow = true;
+          this.upperBillPivot.add(upperBill);
+
+          // Tiny curved coral nail hook at tip of upper bill
+          const hook = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.075, 7), tipMat);
+          hook.rotation.x = Math.PI - 0.15;
+          hook.position.set(0, -0.035, 0.545);
+          this.upperBillPivot.add(hook);
+          this.headPivot.add(this.upperBillPivot);
+
+          // Lower Mandible + Soft Expandable Peach-Orange Gular Throat Pouch!
+          this.lowerBillPivot = new THREE.Group();
+          this.lowerBillPivot.position.set(0, 0.16, 0.17);
+          const lowerBar = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.028, 0.51), orangeMat);
+          lowerBar.position.set(0, -0.01, 0.25);
+          this.lowerBillPivot.add(lowerBar);
+
+          this.pouchMesh = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), pouchMat);
+          this.pouchMesh.scale.set(0.66, 0.85, 1.82);
+          this.pouchMesh.position.set(0, -0.075, 0.21);
+          this.pouchMesh.castShadow = true;
+          this.lowerBillPivot.add(this.pouchMesh);
+          this.headPivot.add(this.lowerBillPivot);
+
+          // --- Articulated Wings with Distinctive Black Primary Wingtips (#333944) ---
+          // (Span ~1.88m extended; clean shoulder/elbow pivots ready for M2 RightWingSocket!)
+          this.leftWing = this.createWing(-1, whiteMat, shadeMat, blackMat);
+          this.rightWing = this.createWing(1, whiteMat, shadeMat, blackMat);
+          this.bodyPivot.add(this.leftWing.shoulder, this.rightWing.shoulder);
+
+          // --- Short Sturdy Orange-Coral Legs & Wide Triangular Webbed Feet ---
+          this.leftLeg = this.createLeg(-0.145, footMat);
+          this.rightLeg = this.createLeg(0.145, footMat);
+          this.root.add(this.leftLeg.pivot, this.rightLeg.pivot);
+
+          // Soft ground-projected drop shadow (crucial readability during short-glide landings!)
+          const shadowMat = new THREE.MeshBasicMaterial({
+            map: ProceduralTextures.createSoftShadowTexture(),
+            transparent: true,
+            depthWrite: false
+          });
+          this.dropShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), shadowMat);
+          this.dropShadow.rotation.x = -Math.PI / 2;
+          this.dropShadow.renderOrder = 3;
+          scene.add(this.dropShadow);
+
+          scene.add(this.root);
+
+          // Animation timers
+          this.walkCycle = 0;
+          this.flapCycle = 0;
+          this.idleTime = 0;
+          this.blinkTimer = 2.6;
+          this.blinkPhase = 0;
+          this.chirpTimer = 0;
+        }
+
+        createWing(side, whiteMat, shadeMat, blackMat) {
+          const shoulder = new THREE.Group();
+          shoulder.position.set(side * 0.26, 0.56, 0.04);
+
+          // Inner arm wing (white)
+          const inner = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.34), whiteMat);
+          inner.position.set(side * 0.21, 0, -0.05);
+          inner.castShadow = true;
+          shoulder.add(inner);
+
+          // Secondary white trailing coverts
+          const innerPad = new THREE.Mesh(new THREE.SphereGeometry(0.18, 9, 8), shadeMat);
+          innerPad.scale.set(1.45, 0.36, 0.98);
+          innerPad.position.set(side * 0.22, -0.015, -0.06);
+          shoulder.add(innerPad);
+
+          // Elbow pivot carrying outer leading edge + bold BLACK primary flight feathers!
+          const elbow = new THREE.Group();
+          elbow.position.set(side * 0.42, 0, -0.02);
+          shoulder.add(elbow);
+
+          const outerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.075, 0.16), whiteMat);
+          outerEdge.position.set(side * 0.21, 0.005, 0.05);
+          outerEdge.castShadow = true;
+          elbow.add(outerEdge);
+
+          // 6 fanned dark slate/black primary flight feathers (signature P. erythrorhynchos mark!)
+          for (let f = 0; f < 6; f++) {
+            const feather = new THREE.Mesh(new THREE.BoxGeometry(0.32 - f * 0.02, 0.036, 0.085), blackMat);
+            const fanAngle = -side * (0.08 + f * 0.19);
+            feather.position.set(side * (0.14 + (5 - f) * 0.052), -0.008, -0.08 - f * 0.028);
+            feather.rotation.y = fanAngle;
+            feather.castShadow = true;
+            elbow.add(feather);
+          }
+
+          return { shoulder, elbow, side };
+        }
+
+        createLeg(offsetX, footMat) {
+          const pivot = new THREE.Group();
+          pivot.position.set(offsetX, 0.24, -0.02);
+
+          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.22, 8), footMat);
+          shin.position.set(0, -0.1, 0);
+          shin.castShadow = true;
+          pivot.add(shin);
+
+          // Wide triangular scalloped webbed foot built with ExtrudeGeometry
+          const footShape = new THREE.Shape();
+          footShape.moveTo(0, -0.03);
+          footShape.lineTo(0.115, 0.17);
+          footShape.quadraticCurveTo(0.04, 0.15, 0.0, 0.205);
+          footShape.quadraticCurveTo(-0.04, 0.15, -0.115, 0.17);
+          footShape.closePath();
+
+          const footGeo = new THREE.ExtrudeGeometry(footShape, {
+            depth: 0.026,
+            bevelEnabled: true,
+            bevelThickness: 0.008,
+            bevelSize: 0.006,
+            bevelSegments: 1
+          });
+          footGeo.rotateX(Math.PI / 2); // Lie flat on ground plane y = 0
+          const foot = new THREE.Mesh(footGeo, footMat);
+          foot.position.set(0, -0.205, 0.01);
+          foot.castShadow = true; foot.receiveShadow = true;
+          pivot.add(foot);
+
+          return { pivot };
+        }
+
+        /** Smoothly update procedural character animation & drop-shadow */
+        animate(dt, state) {
+          this.idleTime += dt;
+
+          // Eye blinking every 3–5 seconds
+          this.blinkTimer -= dt;
+          if (this.blinkTimer <= 0) {
+            this.blinkPhase = 0.16;
+            this.blinkTimer = 3.0 + Math.random() * 2.4;
+          }
+          let lidAngle = -Math.PI * 0.62;
+          if (this.blinkPhase > 0) {
+            this.blinkPhase -= dt;
+            const b = Math.sin((this.blinkPhase / 0.16) * Math.PI);
+            lidAngle = THREE.MathUtils.lerp(-Math.PI * 0.62, 0.05, b);
+          } else if (state.isGliding) {
+            lidAngle = -Math.PI * 0.72; // Excited wide eyes mid-glide!
+          } else if (state.settleTimer > 0.04) {
+            lidAngle = -Math.PI * 0.18; // Happy soft squint on safe landing
+          }
+          this.leftLid.rotation.x = lidAngle;
+          this.rightLid.rotation.x = lidAngle;
+
+          // Reset body squash gently
+          const speedRatio = Math.min(1, state.horizontalSpeed / GameConfig.WALK_SPEED);
+          let targetBodyY = 0;
+          let targetRoll = 0;
+          let targetPitch = 0;
+
+          if (!state.grounded) {
+            // --- SHORT-DISTANCE FLYING / FLUTTER-GLIDING ---
+            const flapSpeed = state.isFluttering ? 16.0 : (state.isGliding ? 5.5 : 10.0);
+            this.flapCycle += dt * flapSpeed;
+            const flapWave = Math.sin(this.flapCycle);
+            const wingAmp = state.isFluttering ? 0.56 : (state.isGliding ? 0.11 : 0.25);
+
+            // Spread broad black-tipped wings out wide (~1.88m wingspan!)
+            const spreadL = state.isGliding || state.isFluttering ? 0.08 : 0.45;
+            const rollWave = state.isGliding ? flapWave * wingAmp : 0.2 + flapWave * wingAmp;
+
+            this.leftWing.shoulder.rotation.set(0.08, 0.12, -rollWave);
+            this.leftWing.elbow.rotation.set(0, 0.06, -Math.max(-0.25, flapWave * wingAmp * 0.55) + spreadL * 0.25);
+
+            this.rightWing.shoulder.rotation.set(0.08, -0.12, rollWave);
+            this.rightWing.elbow.rotation.set(0, -0.06, Math.max(-0.25, flapWave * wingAmp * 0.55) - spreadL * 0.25);
+
+            // Tuck sturdy orange webbed feet neatly backward under tail!
+            this.leftLeg.pivot.rotation.x = THREE.MathUtils.lerp(this.leftLeg.pivot.rotation.x, 1.05, dt * 10);
+            this.rightLeg.pivot.rotation.x = THREE.MathUtils.lerp(this.rightLeg.pivot.rotation.x, 1.05, dt * 10);
+            this.leftLeg.pivot.position.y = 0.28;
+            this.rightLeg.pivot.position.y = 0.28;
+
+            // Subtle body lift & cozy banking turn into yaw changes
+            targetPitch = THREE.MathUtils.clamp(-state.vy * 0.045 + 0.16, -0.15, 0.35);
+            targetRoll = THREE.MathUtils.clamp(-state.turnRate * 0.18, -0.35, 0.35);
+            targetBodyY = state.isFluttering ? -flapWave * 0.045 : 0.02;
+
+            // Slight joyful beak gasp when airborne
+            this.lowerBillPivot.rotation.x = THREE.MathUtils.lerp(this.lowerBillPivot.rotation.x, 0.11, dt * 8);
+            this.pouchMesh.scale.y = THREE.MathUtils.lerp(this.pouchMesh.scale.y, 0.96, dt * 6);
+            this.headPivot.rotation.set(-0.08, 0, 0);
+          } else if (speedRatio > 0.08) {
+            // --- ENERGETIC WADDLING WALK (±8° side-to-side roll!) ---
+            const strideFreq = state.surfaceType === 'water' ? 8.2 : 10.6;
+            this.walkCycle += dt * strideFreq * (0.45 + 0.55 * speedRatio);
+            const s = Math.sin(this.walkCycle);
+            const c = Math.cos(this.walkCycle);
+
+            // Alternating foot lift & swing
+            this.leftLeg.pivot.rotation.x = -s * 0.55 * speedRatio;
+            this.leftLeg.pivot.position.y = 0.24 + Math.max(0, c) * 0.065 * speedRatio;
+
+            this.rightLeg.pivot.rotation.x = s * 0.55 * speedRatio;
+            this.rightLeg.pivot.position.y = 0.24 + Math.max(0, -c) * 0.065 * speedRatio;
+
+            // Signature pelican waddle body roll & double-bounce
+            targetRoll = s * 0.145 * speedRatio; // ±8.3 deg!
+            targetBodyY = Math.abs(s) * 0.048 * speedRatio;
+            targetPitch = 0.08 * speedRatio;
+
+            // Tucked wings bobbing happily out of phase
+            this.leftWing.shoulder.rotation.set(0.18 + Math.abs(c) * 0.08, -0.32, 1.08 + s * 0.08);
+            this.leftWing.elbow.rotation.set(0, -0.95, 0.28);
+
+            this.rightWing.shoulder.rotation.set(0.18 + Math.abs(c) * 0.08, 0.32, -1.08 + s * 0.08);
+            this.rightWing.elbow.rotation.set(0, 0.95, -0.28);
+
+            // Tail wag & lively head bob
+            this.tailPivot.rotation.y = s * 0.24 * speedRatio;
+            this.headPivot.rotation.set(0.06 + c * 0.04, -s * 0.06, -targetRoll * 0.35);
+
+            // Subtle footstep event callback trigger when foot plants
+            const prevStep = this._lastStepSign || 0;
+            const curStep = s >= 0 ? 1 : -1;
+            if (curStep !== prevStep && state.onFootstep) {
+              state.onFootstep();
+            }
+            this._lastStepSign = curStep;
+
+            this.lowerBillPivot.rotation.x = THREE.MathUtils.lerp(this.lowerBillPivot.rotation.x, 0.0, dt * 8);
+            this.pouchMesh.scale.y = THREE.MathUtils.lerp(this.pouchMesh.scale.y, 0.85, dt * 6);
+          } else {
+            // --- COZY IDLE (Breathing, soft crest ruffle & curious head turn) ---
+            const breath = Math.sin(this.idleTime * 2.2);
+            targetBodyY = breath * 0.012;
+            targetRoll = Math.sin(this.idleTime * 0.9) * 0.02;
+
+            // Gently tuck wings along plump flanks
+            this.leftWing.shoulder.rotation.set(0.16, -0.35, 1.12 + breath * 0.02);
+            this.leftWing.elbow.rotation.set(0, -1.02, 0.26);
+
+            this.rightWing.shoulder.rotation.set(0.16, 0.35, -1.12 - breath * 0.02);
+            this.rightWing.elbow.rotation.set(0, 1.02, -0.26);
+
+            // Legs settled flat
+            this.leftLeg.pivot.rotation.x = THREE.MathUtils.lerp(this.leftLeg.pivot.rotation.x, 0, dt * 10);
+            this.rightLeg.pivot.rotation.x = THREE.MathUtils.lerp(this.rightLeg.pivot.rotation.x, 0, dt * 10);
+            this.leftLeg.pivot.position.y = 0.24;
+            this.rightLeg.pivot.position.y = 0.24;
+
+            // Curious slow gaze turn + tiny tail twitch
+            this.headPivot.rotation.set(
+              Math.sin(this.idleTime * 1.1) * 0.05,
+              Math.sin(this.idleTime * 0.55) * 0.26,
+              Math.sin(this.idleTime * 0.8) * 0.04
+            );
+            this.tailPivot.rotation.y = Math.sin(this.idleTime * 3.1) * 0.08;
+            this.lowerBillPivot.rotation.x = THREE.MathUtils.lerp(this.lowerBillPivot.rotation.x, 0.01 + Math.max(0, breath) * 0.015, dt * 6);
+            this.pouchMesh.scale.y = 0.84 + Math.sin(this.idleTime * 2.2) * 0.04;
+          }
+
+          // Soft landing chest squash-and-bounce settle!
+          let squashY = 1.0;
+          if (state.settleTimer > 0) {
+            const k = state.settleTimer / GameConfig.LAND_SETTLE_TIME;
+            squashY = 1.0 - Math.sin(k * Math.PI) * 0.14;
+            targetBodyY -= Math.sin(k * Math.PI) * 0.05;
+          }
+          this.bodyPivot.scale.set(1 + (1 - squashY) * 0.55, squashY, 1 + (1 - squashY) * 0.55);
+
+          // Gentle natural crown crest wind ruffle
+          this.crestPivot.rotation.x = Math.sin(this.idleTime * 4.8) * 0.06;
+
+          this.bodyPivot.position.y = THREE.MathUtils.lerp(this.bodyPivot.position.y, targetBodyY, dt * 12);
+          this.bodyPivot.rotation.z = THREE.MathUtils.lerp(this.bodyPivot.rotation.z, targetRoll, dt * 10);
+          this.bodyPivot.rotation.x = THREE.MathUtils.lerp(this.bodyPivot.rotation.x, targetPitch, dt * 10);
+
+          // Update soft ground-projected drop shadow
+          const shadowY = Math.max(state.groundY, GameConfig.WATER_Y - 0.01) + 0.035;
+          const heightAbove = Math.max(0, this.root.position.y - shadowY);
+          this.dropShadow.position.set(this.root.position.x, shadowY, this.root.position.z);
+          const sFactor = Math.max(0.45, 1.0 - heightAbove * 0.085) * (state.isGliding ? 1.45 : 1.0);
+          this.dropShadow.scale.setScalar(sFactor);
+          this.dropShadow.material.opacity = Math.max(0.18, 0.9 - heightAbove * 0.11);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         10. CHARACTER CONTROLLER (Camera-relative walk & bounded short-glide)
+         ----------------------------------------------------------------------- */
+      class CharacterController {
+        constructor(pelican, worldMath, particles, audio, eventBus) {
+          this.pelican = pelican;
+          this.world = worldMath;
+          this.particles = particles;
+          this.audio = audio;
+          this.bus = eventBus;
+
+          // Spawn on warm beach slightly right of pier ramp facing the sparkling bay & pier!
+          this.pos = new THREE.Vector3(2.4, 0, -6.2);
+          this.pos.y = this.world.getTerrainHeight(this.pos.x, this.pos.z);
+          this.yaw = -0.14;
+          this.vy = 0;
+          this.horizontalSpeed = 0;
+          this.turnRate = 0;
+
+          this.grounded = true;
+          this.coyoteTimer = 0;
+          this.airtime = 0;
+          this.launchY = this.pos.y;
+          this.isGliding = false;
+          this.isFluttering = false;
+          this.glideLatched = false; // Mencegah osilasi canGlide saat vy naik > 1.1
+          this.spaceReleasedMidAir = false;
+          this.flapAudioTimer = 0;
+          this.settleTimer = 0;
+
+          // Soft deep-water updraft-cushion rescue state (zero drowning!)
+          this.rescuing = false;
+          this.rescueTime = 0;
+          this.rescueStart = new THREE.Vector3();
+          this.rescueEnd = new THREE.Vector3();
+
+          this.surface = this.world.getSurfaceInfo(this.pos.x, this.pos.z, this.pos.y);
+          this.syncMesh();
+        }
+
+        resetToBeach() {
+          this.pos.set(2.4, 0, -6.2);
+          this.pos.y = this.world.getTerrainHeight(this.pos.x, this.pos.z);
+          this.yaw = -0.14;
+          this.vy = 0;
+          this.grounded = true;
+          this.airtime = 0;
+          this.isGliding = false;
+          this.isFluttering = false;
+          this.glideLatched = false;
+          this.rescuing = false;
+          this.settleTimer = 0;
+          this.syncMesh();
+        }
+
+        syncMesh() {
+          this.pelican.root.position.copy(this.pos);
+          this.pelican.root.rotation.y = this.yaw;
+        }
+
+        update(dt, input, camYaw) {
+          const cfg = GameConfig;
+
+          // Smooth updraft cushion return arc if glide ended over deep cove water
+          if (this.rescuing) {
+            this.rescueTime += dt;
+            const t = Math.min(1, this.rescueTime / 0.92);
+            const ease = t * (2 - t);
+            this.pos.x = THREE.MathUtils.lerp(this.rescueStart.x, this.rescueEnd.x, ease);
+            this.pos.z = THREE.MathUtils.lerp(this.rescueStart.z, this.rescueEnd.z, ease);
+            this.pos.y = THREE.MathUtils.lerp(this.rescueStart.y, this.rescueEnd.y, ease) + Math.sin(t * Math.PI) * 2.2;
+            this.isGliding = true;
+            this.isFluttering = false;
+            this.grounded = false;
+            this.turnRate = 0;
+            this.vy = Math.cos(t * Math.PI) * 3.0;
+            if (Math.random() < 0.35) this.particles.spawnPuff(this.pos.x, this.pos.y, this.pos.z, 0xe8fbff, 1, 0.8, 0.6);
+
+            if (t >= 1) {
+              this.rescuing = false;
+              this.grounded = true;
+              this.airtime = 0;
+              this.isGliding = false;
+              this.vy = 0;
+              this.settleTimer = cfg.LAND_SETTLE_TIME;
+              this.particles.spawnPuff(this.pos.x, this.pos.y, this.pos.z, 0xf8ebd0, 4, 1.4, 1.0);
+            }
+            this.surface = this.world.getSurfaceInfo(this.pos.x, this.pos.z, this.pos.y);
+            this.syncMesh();
+            this.animatePelican(dt);
+            return;
+          }
+
+          if (this.settleTimer > 0) this.settleTimer = Math.max(0, this.settleTimer - dt);
+
+          // Derive camera-relative XZ movement vectors
+          const fwdX = Math.sin(camYaw);
+          const fwdZ = Math.cos(camYaw);
+          // Right vector = forward × up(0,1,0) = (-cos(yaw), 0, sin(yaw))
+          const rightX = -Math.cos(camYaw);
+          const rightZ = Math.sin(camYaw);
+
+          let moveX = fwdX * input.moveForward + rightX * input.moveRight;
+          let moveZ = fwdZ * input.moveForward + rightZ * input.moveRight;
+          const moveMag = Math.hypot(moveX, moveZ);
+          if (moveMag > 1e-4) {
+            const norm = Math.min(1, moveMag) / moveMag;
+            moveX *= norm;
+            moveZ *= norm;
+          }
+
+          this.surface = this.world.getSurfaceInfo(this.pos.x, this.pos.z, this.pos.y);
+          const isWading = this.grounded && this.surface.type === 'water' && this.surface.waterDepth >= cfg.WADE_SLOW_DEPTH;
+          const baseSpeed = this.isGliding || this.isFluttering ? cfg.GLIDE_SPEED : (isWading ? cfg.WADE_SPEED : cfg.WALK_SPEED);
+
+          // Smooth velocity response
+          const targetVx = moveX * baseSpeed;
+          const targetVz = moveZ * baseSpeed;
+          this.horizontalSpeed = Math.hypot(targetVx, targetVz);
+
+          // Smooth facing rotation toward movement direction
+          this.turnRate = 0;
+          if (moveMag > 0.08) {
+            const targetYaw = Math.atan2(moveX, moveZ);
+            let diff = targetYaw - this.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const deltaYaw = diff * Math.min(1, cfg.TURN_SPEED * dt);
+            this.yaw += deltaYaw;
+            this.turnRate = deltaYaw / Math.max(dt, 1e-4);
+          }
+
+          // Advance XZ and apply soft cove boundary & obstacle push-out
+          this.pos.x += targetVx * dt;
+          this.pos.z += targetVz * dt;
+          this.world.applyHorizontalBounds(this.pos);
+
+          // Prevent wading deeper than 0.85m (gently nudges back toward shore when grounded)
+          const postSurface = this.world.getSurfaceInfo(this.pos.x, this.pos.z, this.pos.y);
+          if (this.grounded && postSurface.waterDepth > cfg.DEEP_WATER_DEPTH - 0.08) {
+            const safe = this.world.getNearestSafeSpot(this.pos.x, this.pos.z);
+            const dx = safe.x - this.pos.x;
+            const dz = safe.z - this.pos.z;
+            const len = Math.hypot(dx, dz) || 1;
+            this.pos.x += (dx / len) * baseSpeed * dt * 1.15;
+            this.pos.z += (dz / len) * baseSpeed * dt * 1.15;
+          }
+
+          // Re-query surface after boundary enforcement
+          this.surface = this.world.getSurfaceInfo(this.pos.x, this.pos.z, this.pos.y);
+
+          // --- JUMP & BOUNDED SHORT-DISTANCE FLUTTER/GLIDE ---
+          if (this.grounded) {
+            this.coyoteTimer = cfg.COYOTE_TIME;
+            this.airtime = 0;
+            this.isGliding = false;
+            this.isFluttering = false;
+            this.glideLatched = false;
+            this.spaceReleasedMidAir = false;
+            this.launchY = this.pos.y;
+          } else {
+            this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+            this.airtime += dt;
+            if (!input.spaceHeld) {
+              this.spaceReleasedMidAir = true;
+              this.glideLatched = false;
+            }
+          }
+
+          // Jump takeoff (tap Space on ground or inside forgiving coyote time)
+          if (input.consumeJumpPress() && this.coyoteTimer > 0) {
+            this.grounded = false;
+            this.coyoteTimer = 0;
+            this.vy = cfg.JUMP_IMPULSE;
+            this.launchY = this.pos.y;
+            this.airtime = 0;
+            this.glideLatched = false;
+            this.spaceReleasedMidAir = false;
+            this.audio.playJumpHop();
+            this.particles.spawnPuff(this.pos.x, this.pos.y, this.pos.z, this.surface.type === 'water' ? 0xffffff : 0xf8ebd0, 3, 1.0, 0.7);
+          }
+
+          // Airborne bounded flutter / glide physics
+          if (!this.grounded) {
+            const withinAirCap = this.airtime < cfg.MAX_AIRTIME;
+            const heightAboveLaunch = this.pos.y - this.launchY;
+
+            // Latch glide state sekali syarat terpenuhi agar tidak berkedip saat vy naik di atas 1.1
+            if (input.spaceHeld && withinAirCap) {
+              if (!this.glideLatched && (this.vy < 1.1 || this.spaceReleasedMidAir)) {
+                this.glideLatched = true;
+              }
+            } else {
+              this.glideLatched = false;
+            }
+
+            const canGlide = this.glideLatched && withinAirCap;
+
+            if (canGlide) {
+              this.isGliding = true;
+              // Allow gentle upward flutter boost during first 1.85s if comfortably below +6.0m ceiling!
+              const canFlutterLift = this.airtime < 1.85 && heightAboveLaunch < cfg.MAX_HEIGHT_ABOVE_LAUNCH - 0.3;
+              if (canFlutterLift) {
+                this.isFluttering = true;
+                this.vy = THREE.MathUtils.lerp(this.vy, cfg.FLUTTER_CLIMB_SPEED, dt * 6.5);
+              } else {
+                this.isFluttering = false;
+                // Smooth glide sink capped softly at -1.4 m/s!
+                this.vy -= cfg.GRAVITY * 0.42 * dt;
+                if (this.vy < cfg.GLIDE_SINK_RATE) this.vy = THREE.MathUtils.lerp(this.vy, cfg.GLIDE_SINK_RATE, dt * 8.0);
+              }
+
+              // Hard ceiling enforcement (+6.0m above launch elevation)
+              if (heightAboveLaunch >= cfg.MAX_HEIGHT_ABOVE_LAUNCH) {
+                this.pos.y = this.launchY + cfg.MAX_HEIGHT_ABOVE_LAUNCH;
+                if (this.vy > 0) this.vy = 0;
+              }
+
+              // Synced wing-flap whoosh audio
+              this.flapAudioTimer -= dt;
+              if (this.flapAudioTimer <= 0) {
+                this.audio.playWingFlap();
+                this.flapAudioTimer = this.isFluttering ? 0.24 : 0.65;
+              }
+            } else {
+              this.isGliding = false;
+              this.isFluttering = false;
+              this.vy -= cfg.GRAVITY * dt;
+              // Soft controlled descent if airtime cap expired
+              if (!withinAirCap && this.vy < -3.0) this.vy = -3.0;
+            }
+
+            this.pos.y += this.vy * dt;
+
+            // Check landing or soft deep-water updraft return
+            const surfUnder = this.world.getSurfaceInfo(this.pos.x, this.pos.z, this.pos.y - this.vy * dt + 0.15);
+            if (surfUnder.type === 'deep_water' && this.pos.y <= cfg.WATER_Y + 0.16) {
+              // Trigger cozy updraft-cushion skim back to shore/pier!
+              this.rescuing = true;
+              this.rescueTime = 0;
+              this.rescueStart.copy(this.pos);
+              const safe = this.world.getNearestSafeSpot(this.pos.x, this.pos.z);
+              this.rescueEnd.set(safe.x, safe.y, safe.z);
+              this.particles.spawnRipple(this.pos.x, cfg.WATER_Y, this.pos.z, 3.2);
+              this.particles.spawnPuff(this.pos.x, cfg.WATER_Y + 0.15, this.pos.z, 0xe8fbff, 6, 1.8, 1.6);
+              this.audio.playUpdraftRescue();
+              this.bus.emit('toast', { icon: '🌬️', text: 'Gentle sea breeze skimmed you back to shore!' });
+            } else if (this.pos.y <= surfUnder.y) {
+              this.pos.y = surfUnder.y;
+              if (this.vy < -2.2) {
+                this.settleTimer = cfg.LAND_SETTLE_TIME;
+                if (surfUnder.type === 'water') {
+                  this.particles.spawnRipple(this.pos.x, cfg.WATER_Y, this.pos.z, 2.8);
+                  this.audio.playFootstep('water');
+                } else {
+                  this.particles.spawnPuff(this.pos.x, this.pos.y, this.pos.z, surfUnder.type === 'pier' ? 0xe8d9be : 0xf8ebd0, 4, 1.4, 0.9);
+                  this.audio.playFootstep(surfUnder.type);
+                }
+              }
+              this.vy = 0;
+              this.grounded = true;
+              this.isGliding = false;
+              this.isFluttering = false;
+              this.glideLatched = false;
+            }
+          } else {
+            // Keep webbed feet glued snugly to terrain slope or pier deck while walking
+            this.pos.y = this.surface.y;
+            this.vy = 0;
+          }
+
+          this.syncMesh();
+          this.animatePelican(dt);
+        }
+
+        animatePelican(dt) {
+          this.pelican.animate(dt, {
+            grounded: this.grounded,
+            horizontalSpeed: this.horizontalSpeed,
+            vy: this.vy,
+            turnRate: this.turnRate,
+            isGliding: this.isGliding,
+            isFluttering: this.isFluttering,
+            settleTimer: this.settleTimer,
+            surfaceType: this.surface.type,
+            groundY: this.surface.y,
+            onFootstep: () => {
+              this.audio.playFootstep(this.surface.type);
+              if (this.surface.type === 'water') {
+                this.particles.spawnRipple(this.pos.x, GameConfig.WATER_Y, this.pos.z, 1.8);
+              } else if (this.surface.type === 'sand') {
+                this.particles.spawnPuff(this.pos.x, this.pos.y, this.pos.z, 0xf6e6c3, 1, 0.45, 0.55);
+              }
+            }
+          });
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         11. CAMERA SYSTEM (Damped third-person follow, orbit, zoom & collision)
+         ----------------------------------------------------------------------- */
+      class CameraSystem {
+        constructor(camera, worldMath) {
+          this.camera = camera;
+          this.world = worldMath;
+          this.yaw = -0.18; // Frames beach, pier & sunlit ocean right on start!
+          this.pitch = GameConfig.CAM_PITCH_DEFAULT;
+          this.currentPitchBoost = 0;
+          this.distance = GameConfig.CAM_DIST_WALK;
+          this.targetZoom = GameConfig.CAM_DIST_WALK;
+          this.smoothedTarget = new THREE.Vector3();
+          this._lookTarget = new THREE.Vector3(); // Reuse vector to avoid per-frame GC allocation
+          this.initialized = false;
+        }
+
+        orbit(dx, dy) {
+          this.yaw -= dx * 0.0055;
+          this.pitch = THREE.MathUtils.clamp(
+            this.pitch + dy * 0.0045,
+            GameConfig.CAM_PITCH_MIN,
+            GameConfig.CAM_PITCH_MAX
+          );
+        }
+
+        zoom(deltaY) {
+          this.targetZoom = THREE.MathUtils.clamp(
+            this.targetZoom + deltaY * 0.0045,
+            GameConfig.CAM_DIST_MIN,
+            GameConfig.CAM_DIST_MAX
+          );
+        }
+
+        update(dt, controller) {
+          const cfg = GameConfig;
+          const desiredDist = controller.isGliding || controller.isFluttering
+            ? Math.max(this.targetZoom, cfg.CAM_DIST_GLIDE)
+            : this.targetZoom;
+          this.distance = THREE.MathUtils.lerp(this.distance, desiredDist, Math.min(1, dt * 4.5));
+
+          const targetBoostPitch = controller.isGliding ? cfg.CAM_PITCH_GLIDE_BOOST : 0;
+          this.currentPitchBoost = THREE.MathUtils.lerp(this.currentPitchBoost, targetBoostPitch, Math.min(1, dt * 5.0));
+          const effPitch = THREE.MathUtils.clamp(this.pitch + this.currentPitchBoost, cfg.CAM_PITCH_MIN, cfg.CAM_PITCH_MAX);
+
+          // Slightly right-offset framing target above torso (shows off orange beak cleanly!)
+          this._lookTarget.set(controller.pos.x, controller.pos.y + 0.88, controller.pos.z);
+          if (!this.initialized) {
+            this.smoothedTarget.copy(this._lookTarget);
+            this.initialized = true;
+          } else {
+            this.smoothedTarget.lerp(this._lookTarget, Math.min(1, dt * 9.0));
+          }
+
+          const horizDist = Math.cos(effPitch) * this.distance;
+          const camX = this.smoothedTarget.x - Math.sin(this.yaw) * horizDist;
+          const camZ = this.smoothedTarget.z - Math.cos(this.yaw) * horizDist;
+          let camY = this.smoothedTarget.y + Math.sin(effPitch) * this.distance;
+
+          // Prevent camera from dipping below beach dunes or ocean surface
+          const groundAtCam = Math.max(this.world.getTerrainHeight(camX, camZ), cfg.WATER_Y + 0.15);
+          if (camY < groundAtCam + 0.55) camY = groundAtCam + 0.55;
+
+          this.camera.position.set(camX, camY, camZ);
+          this.camera.lookAt(this.smoothedTarget);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         12. INPUT CONTROLLER (Keyboard, Mouse Orbit/Zoom, Pointer-Lock & Touch)
+         ----------------------------------------------------------------------- */
+      class InputController {
+        constructor(canvas, cameraSys, audio, onHotkey) {
+          this.canvas = canvas;
+          this.cameraSys = cameraSys;
+          this.audio = audio;
+          this.onHotkey = onHotkey;
+
+          this.keys = new Set();
+          this.jumpQueued = false;
+          this.touchMoveX = 0;
+          this.touchMoveY = 0;
+          this.touchSpaceHeld = false;
+          this.dragging = false;
+          this.lastX = 0;
+          this.lastY = 0;
+          this.pointerLocked = false;
+
+          this.bindEvents();
+          this.setupTouchUI();
+        }
+
+        get moveForward() {
+          let v = 0;
+          if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) v += 1;
+          if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) v -= 1;
+          v += this.touchMoveY;
+          return THREE.MathUtils.clamp(v, -1, 1);
+        }
+
+        get moveRight() {
+          let v = 0;
+          if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) v += 1;
+          if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) v -= 1;
+          v += this.touchMoveX;
+          return THREE.MathUtils.clamp(v, -1, 1);
+        }
+
+        get spaceHeld() {
+          return this.keys.has('Space') || this.touchSpaceHeld;
+        }
+
+        consumeJumpPress() {
+          if (this.jumpQueued) {
+            this.jumpQueued = false;
+            return true;
+          }
+          return false;
+        }
+
+        bindEvents() {
+          window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+              e.preventDefault();
+            }
+            if (e.repeat) return;
+
+            this.audio.unlock();
+            this.keys.add(e.code);
+            if (e.code === 'Space') this.jumpQueued = true;
+
+            if (e.code === 'KeyL') {
+              if (!this.pointerLocked && this.canvas.requestPointerLock) {
+                this.canvas.requestPointerLock();
+              } else if (document.exitPointerLock) {
+                document.exitPointerLock();
+              }
+            } else if (this.onHotkey) {
+              this.onHotkey(e.code);
+            }
+          });
+
+          window.addEventListener('keyup', (e) => {
+            this.keys.delete(e.code);
+          });
+
+          window.addEventListener('blur', () => {
+            this.keys.clear();
+            this.dragging = false;
+          });
+
+          document.addEventListener('pointerlockchange', () => {
+            this.pointerLocked = document.pointerLockElement === this.canvas;
+          });
+
+          // Right-Drag (primary) or Left-Drag (convenient laptop fallback in M1!)
+          this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+          this.canvas.addEventListener('mousedown', (e) => {
+            this.audio.unlock();
+            if (e.button === 0 || e.button === 2) {
+              this.dragging = true;
+              this.lastX = e.clientX;
+              this.lastY = e.clientY;
+            }
+          });
+
+          window.addEventListener('mousemove', (e) => {
+            if (this.pointerLocked) {
+              this.cameraSys.orbit(e.movementX, e.movementY);
+            } else if (this.dragging) {
+              this.cameraSys.orbit(e.clientX - this.lastX, e.clientY - this.lastY);
+              this.lastX = e.clientX;
+              this.lastY = e.clientY;
+            }
+          });
+
+          window.addEventListener('mouseup', () => {
+            this.dragging = false;
+          });
+
+          // Smooth scroll zoom on canvas
+          this.canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            this.cameraSys.zoom(e.deltaY);
+          }, { passive: false });
+
+          // Touch drag on canvas to orbit camera
+          let activeCamTouchId = null;
+          this.canvas.addEventListener('touchstart', (e) => {
+            this.audio.unlock();
+            if (e.changedTouches.length > 0) {
+              const t = e.changedTouches[0];
+              activeCamTouchId = t.identifier;
+              this.lastX = t.clientX;
+              this.lastY = t.clientY;
+            }
+          }, { passive: true });
+
+          this.canvas.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              const t = e.changedTouches[i];
+              if (t.identifier === activeCamTouchId) {
+                this.cameraSys.orbit(t.clientX - this.lastX, t.clientY - this.lastY);
+                this.lastX = t.clientX;
+                this.lastY = t.clientY;
+              }
+            }
+          }, { passive: true });
+
+          this.canvas.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              if (e.changedTouches[i].identifier === activeCamTouchId) activeCamTouchId = null;
+            }
+          });
+        }
+
+        setupTouchUI() {
+          const isTouch = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+          if (!isTouch) return;
+
+          const container = document.getElementById('touch-controls');
+          const base = document.getElementById('touch-stick-base');
+          const knob = document.getElementById('touch-stick-knob');
+          const jumpBtn = document.getElementById('touch-jump-btn');
+          container.classList.remove('hidden');
+
+          let stickId = null;
+          const maxR = 36;
+          const updateStick = (touch) => {
+            const rect = base.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            let dx = touch.clientX - cx;
+            let dy = touch.clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+              dx = (dx / dist) * maxR;
+              dy = (dy / dist) * maxR;
+            }
+            knob.style.transform = `translate(${dx}px, ${dy}px)`;
+            this.touchMoveX = dx / maxR;
+            this.touchMoveY = -dy / maxR;
+          };
+
+          base.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            if (stickId === null && e.changedTouches.length > 0) {
+              stickId = e.changedTouches[0].identifier;
+              updateStick(e.changedTouches[0]);
+            }
+          }, { passive: true });
+
+          base.addEventListener('touchmove', (e) => {
+            e.stopPropagation();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              if (e.changedTouches[i].identifier === stickId) updateStick(e.changedTouches[i]);
+            }
+          }, { passive: true });
+
+          const resetStick = () => {
+            stickId = null;
+            this.touchMoveX = 0;
+            this.touchMoveY = 0;
+            knob.style.transform = 'translate(0px, 0px)';
+          };
+          base.addEventListener('touchend', resetStick);
+          base.addEventListener('touchcancel', resetStick);
+
+          jumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.audio.unlock();
+            this.jumpQueued = true;
+            this.touchSpaceHeld = true;
+          }, { passive: false });
+
+          const endJump = (e) => {
+            e.stopPropagation();
+            this.touchSpaceHeld = false;
+          };
+          jumpBtn.addEventListener('touchend', endJump);
+          jumpBtn.addEventListener('touchcancel', endJump);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         13. PROTOTYPE UI (HUD Pills, Glide Meter, Guide Drawer & Benchmark Log)
+         ----------------------------------------------------------------------- */
+      class PrototypeUI {
+        constructor(app) {
+          this.app = app;
+          this.surfaceLabel = document.getElementById('surface-label');
+          this.surfaceDot = document.getElementById('surface-dot');
+          this.fpsValue = document.getElementById('fps-value');
+          this.glideHud = document.getElementById('glide-hud');
+          this.glideStateLabel = document.getElementById('glide-state-label');
+          this.glideTimeLabel = document.getElementById('glide-time-label');
+          this.glideBarFill = document.getElementById('glide-bar-fill');
+          this.glideHeightLabel = document.getElementById('glide-height-label');
+          this.guideDrawer = document.getElementById('guide-drawer');
+          this.diagPanel = document.getElementById('diag-panel');
+          this.diagContent = document.getElementById('diag-content');
+          this.toastPill = document.getElementById('toast-pill');
+          this.toastIcon = document.getElementById('toast-icon');
+          this.toastText = document.getElementById('toast-text');
+          this.muteIcon = document.getElementById('mute-icon');
+          this.startOverlay = document.getElementById('start-overlay');
+          this.toastTimer = null;
+
+          this.fpsSamples = [];
+          this.bindButtons();
+          this.highlightQuality('med');
+
+          this.app.bus.on('toast', (msg) => this.showToast(msg.icon, msg.text));
+        }
+
+        bindButtons() {
+          document.getElementById('btn-start').addEventListener('click', () => {
+            this.app.audio.unlock();
+            this.app.state.setStarted(true);
+            this.startOverlay.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => this.startOverlay.classList.add('hidden'), 260);
+          });
+
+          document.getElementById('btn-mute').addEventListener('click', () => this.toggleMute());
+          document.getElementById('btn-diag').addEventListener('click', () => this.toggleDiag());
+          document.getElementById('btn-guide').addEventListener('click', () => this.toggleGuide());
+          document.getElementById('btn-guide-close').addEventListener('click', () => this.toggleGuide(false));
+
+          document.getElementById('volume-slider').addEventListener('input', (e) => {
+            this.app.audio.unlock();
+            this.app.audio.setVolume(parseFloat(e.target.value));
+          });
+
+          document.getElementById('btn-respawn').addEventListener('click', () => {
+            this.app.controller.resetToBeach();
+            this.showToast('🏖️', 'Pelican reset to Welcome Cove beach!');
+          });
+
+          document.querySelectorAll('.quality-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const q = btn.getAttribute('data-quality');
+              this.app.setQuality(q);
+              this.highlightQuality(q);
+            });
+          });
+
+          document.getElementById('btn-copy-bench').addEventListener('click', () => {
+            const log = this.buildBenchmarkText();
+            const ta = document.createElement('textarea');
+            ta.value = log;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              this.showToast('📋', 'M1 benchmark snapshot copied!');
+            } catch (_) {
+              this.showToast('⚠️', 'Could not copy automatically.');
+            }
+            document.body.removeChild(ta);
+          });
+        }
+
+        highlightQuality(preset) {
+          document.querySelectorAll('.quality-btn').forEach((btn) => {
+            const active = btn.getAttribute('data-quality') === preset;
+            btn.className = `quality-btn px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+              active ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white'
+            }`;
+          });
+        }
+
+        toggleMute() {
+          this.app.audio.unlock();
+          const next = !this.app.audio.muted;
+          this.app.audio.setMuted(next);
+          this.muteIcon.textContent = next ? '🔇' : '🔊';
+        }
+
+        toggleGuide(force) {
+          const open = force !== undefined ? force : this.guideDrawer.classList.contains('hidden');
+          this.guideDrawer.classList.toggle('hidden', !open);
+        }
+
+        toggleDiag() {
+          this.diagPanel.classList.toggle('hidden');
+        }
+
+        showToast(icon, text) {
+          this.toastIcon.textContent = icon;
+          this.toastText.textContent = text;
+          this.toastPill.classList.remove('opacity-0', '-translate-y-2');
+          clearTimeout(this.toastTimer);
+          this.toastTimer = setTimeout(() => {
+            this.toastPill.classList.add('opacity-0', '-translate-y-2');
+          }, 2600);
+        }
+
+        buildBenchmarkText() {
+          const info = this.app.renderer.info;
+          const avg = this.fpsSamples.length
+            ? (this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length).toFixed(1)
+            : '0';
+          const min = this.fpsSamples.length ? Math.min(...this.fpsSamples).toFixed(1) : '0';
+          return [
+            `The Pelican Angler — M1 Benchmark`,
+            `Quality: ${this.app.state.quality.toUpperCase()} | DPR: ${this.app.renderer.getPixelRatio().toFixed(2)}`,
+            `Avg FPS: ${avg} | Min FPS: ${min}`,
+            `Draw Calls: ${info.render.calls} | Tris: ${info.render.triangles}`,
+            `Viewport: ${window.innerWidth}x${window.innerHeight}`
+          ].join('\n');
+        }
+
+        update(dt, controller) {
+          // Track lightweight rolling FPS readout
+          const fps = dt > 0 ? Math.min(144, 1 / dt) : 60;
+          this.fpsSamples.push(fps);
+          if (this.fpsSamples.length > 60) this.fpsSamples.shift();
+
+          if (!this._hudTick || this._hudTick <= 0) {
+            this._hudTick = 0.14;
+            const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+            this.fpsValue.textContent = Math.round(avg);
+
+            // Surface chip color coding
+            const s = controller.surface;
+            this.surfaceLabel.textContent = controller.grounded ? s.label : (controller.isGliding ? 'Soaring Over Cove' : 'In Mid-Air');
+            const dotColors = {
+              sand: '#f59e0b',
+              grass: '#22c55e',
+              pier: '#9c6b42',
+              water: '#06b6d4',
+              deep_water: '#0284c7',
+              rock: '#94a3b8'
+            };
+            this.surfaceDot.style.backgroundColor = controller.grounded ? (dotColors[s.type] || '#f59e0b') : '#1ca6b8';
+
+            // Update diagnostic panel if visible
+            if (!this.diagPanel.classList.contains('hidden')) {
+              const info = this.app.renderer.info;
+              const min = Math.min(...this.fpsSamples);
+              this.diagContent.innerHTML = [
+                `FPS avg/min: <b>${avg.toFixed(1)}</b> / ${min.toFixed(1)} (${(1000 / Math.max(avg, 1)).toFixed(1)}ms)`,
+                `Calls / Tris: ${info.render.calls} / ${info.render.triangles}`,
+                `DPR / Qual: ${this.app.renderer.getPixelRatio().toFixed(2)} / ${this.app.state.quality}`,
+                `Pos: (${controller.pos.x.toFixed(1)}, ${controller.pos.y.toFixed(2)}, ${controller.pos.z.toFixed(1)})`,
+                `Surface: ${s.type} (depth ${s.waterDepth.toFixed(2)}m)`,
+                `Air / Gain: ${controller.airtime.toFixed(2)}s / +${Math.max(0, controller.pos.y - controller.launchY).toFixed(2)}m`
+              ].join('<br/>');
+            }
+          } else {
+            this._hudTick -= dt;
+          }
+
+          // Glide meter fades in cleanly ONLY when airborne!
+          if (!controller.grounded && !controller.rescuing) {
+            const rem = Math.max(0, GameConfig.MAX_AIRTIME - controller.airtime);
+            const pct = (rem / GameConfig.MAX_AIRTIME) * 100;
+            const gain = Math.max(0, controller.pos.y - controller.launchY);
+            this.glideHud.classList.remove('opacity-0', 'translate-y-2');
+            this.glideStateLabel.textContent = controller.isFluttering ? 'Flutter Climb' : (controller.isGliding ? 'Gentle Glide' : (rem <= 0 ? 'Breeze Limit!' : 'Airborne Hop'));
+            this.glideTimeLabel.textContent = `${rem.toFixed(1)}s`;
+            this.glideHeightLabel.textContent = `+${gain.toFixed(1)}m / 6.0m`;
+            this.glideBarFill.style.width = `${pct}%`;
+          } else {
+            this.glideHud.classList.add('opacity-0', 'translate-y-2');
+          }
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         14. GAME APP (Fixed-timestep loop dt=1/60s, DPR quality & WebGL guard)
+         ----------------------------------------------------------------------- */
+      class GameApp {
+        constructor() {
+          this.canvas = document.getElementById('game-canvas');
+          this.bus = new EventBus();
+          this.state = new GameState(this.bus);
+          this.world = new WorldMath();
+
+          this.initRendererAndScene();
+          this.particles = new ParticleFX(this.scene);
+          this.audio = new AudioEngine();
+          this.env = new IslandEnvironment(this.scene, this.world);
+          this.pelican = new PelicanCharacter(this.scene);
+          this.controller = new CharacterController(this.pelican, this.world, this.particles, this.audio, this.bus);
+          this.cameraSys = new CameraSystem(this.camera, this.world);
+          this.ui = new PrototypeUI(this);
+          this.input = new InputController(this.canvas, this.cameraSys, this.audio, (code) => {
+            if (code === 'KeyM') this.ui.toggleMute();
+            else if (code === 'KeyH') this.ui.toggleGuide();
+            else if (code === 'F3') this.ui.toggleDiag();
+            else if (code === 'Escape') {
+              this.ui.toggleGuide(false);
+              this.ui.diagPanel.classList.add('hidden');
+            }
+          });
+
+          this.clock = new THREE.Clock();
+          this.accumulator = 0;
+          this.elapsedTime = 0;
+
+          window.addEventListener('resize', () => this.onResize());
+          this.onResize();
+          this.setQuality('med');
+          this.loop();
+        }
+
+        initRendererAndScene() {
+          this.renderer = new THREE.WebGLRenderer({
+            canvas: this.canvas,
+            antialias: true,
+            powerPreference: 'default'
+          });
+          this.renderer.outputEncoding = THREE.sRGBEncoding;
+          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 1.05;
+          this.renderer.shadowMap.enabled = true;
+          this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(GameConfig.COLORS.skyHorizon);
+
+          this.camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.25, 320);
+        }
+
+        setQuality(preset) {
+          this.state.setQuality(preset);
+          const dprCap = preset === 'low' ? 1.0 : (preset === 'high' ? 1.5 : 1.25);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+          this.renderer.shadowMap.enabled = preset !== 'low';
+          this.env.setQuality(preset);
+        }
+
+        onResize() {
+          const w = this.canvas.parentElement.clientWidth || window.innerWidth;
+          const h = this.canvas.parentElement.clientHeight || window.innerHeight;
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h, false);
+        }
+
+        loop() {
+          requestAnimationFrame(() => this.loop());
+
+          const frameDt = Math.min(this.clock.getDelta(), GameConfig.MAX_FRAME_DT);
+          this.accumulator += frameDt;
+          this.elapsedTime += frameDt;
+
+          // Fixed-timestep simulation (1/60s) ensures identical jump/glide feel on 30–144Hz monitors!
+          while (this.accumulator >= GameConfig.FIXED_DT) {
+            if (this.state.started) {
+              this.controller.update(GameConfig.FIXED_DT, this.input, this.cameraSys.yaw);
+            } else {
+              // Gentle welcoming idle diorama before clicking Start!
+              this.controller.animatePelican(GameConfig.FIXED_DT);
+            }
+            this.env.update(GameConfig.FIXED_DT, this.elapsedTime);
+            this.particles.update(GameConfig.FIXED_DT);
+            this.accumulator -= GameConfig.FIXED_DT;
+          }
+
+          this.cameraSys.update(frameDt, this.controller);
+          this.audio.updateAmbient(
+            frameDt,
+            this.controller.isGliding,
+            Math.max(0, this.controller.pos.y - this.controller.surface.y)
+          );
+          this.ui.update(frameDt, this.controller);
+
+          this.renderer.render(this.scene, this.camera);
+        }
+      }
+
+      /* Safe Window Onload Bootstrap with Error Boundary */
+      window.onload = function () {
+        try {
+          if (typeof THREE === 'undefined') {
+            throw new Error('Three.js CDN failed to load. Please check your internet connection.');
+          }
+          window.__pelicanApp = new GameApp();
+        } catch (err) {
+          console.error('[PelicanAngler M1 Startup Error]', err);
+          const overlay = document.getElementById('error-overlay');
+          const msg = document.getElementById('error-message');
+          if (msg) msg.textContent = err.message || 'Unknown WebGL initialization error.';
+          if (overlay) {
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+          }
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
